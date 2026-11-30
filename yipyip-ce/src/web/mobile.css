@@ -1,0 +1,7 @@
+/* Web demo only: on a real phone, drop the decorative phone frame and fill the screen. */
+@media (max-width: 500px) {
+  html, body { height: 100dvh; }
+  .phone-container { width: 100vw; height: 100dvh; }
+  .phone-frame-img { display: none; }
+  .phone-screen { inset: 0; width: auto; border-radius: 0; }
+}

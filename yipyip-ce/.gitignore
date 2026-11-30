@@ -10,3 +10,5 @@ CLAUDE.md
 
 # Local development handoff
 DEVELOPMENT_NOTES.md
+dist-web/
+.vercel
