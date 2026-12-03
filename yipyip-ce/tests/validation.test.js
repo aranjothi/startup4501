@@ -16,6 +16,34 @@ test('feedback quotes must come from the actual user response', () => {
   const bad = candidate(); bad.feedback.evidenceQuote = 'I work at a restaurant'
   assert.ok(validateTurn(bad, lesson, messages[1].content).includes('UNSUPPORTED_QUOTE'))
 })
+test('a long exact evidence quote is shortened before review without shortening the user message', async () => {
+  const content = 'I enjoyed cooking pasta with friends this week. '.repeat(25)
+  const transcript = [messages[0], { role: 'user', content }]
+  let reviews = 0
+  const result = await generateValidatedTurn({ lesson, messages: transcript,
+    generate: async () => ({ ...candidate(), feedback: { ...candidate().feedback, evidenceQuote: content } }),
+    evaluate: async ({ candidate: draft, messages: original }) => {
+      reviews++
+      assert.equal(original.at(-1).content, content)
+      assert.ok(draft.feedback.evidenceQuote.length <= 120)
+      assert.ok(content.includes(draft.feedback.evidenceQuote))
+      return { approved: true, errors: [], engagement: draft.engagement }
+    },
+  })
+  assert.equal(result.validation.attempts, 1)
+  assert.equal(reviews, 1)
+})
+test('an overlong invented quote is still rejected and its failure codes are available without transcript data', async () => {
+  await assert.rejects(generateValidatedTurn({ lesson, messages,
+    generate: async () => ({ ...candidate(), feedback: { ...candidate().feedback, evidenceQuote: 'invented '.repeat(30) } }),
+    evaluate: async () => { assert.fail('invented evidence must not reach review') },
+  }), error => {
+    assert.equal(error.message, 'VALIDATION_FAILED')
+    assert.ok(error.validationCodes.includes('UNSUPPORTED_QUOTE'))
+    assert.equal(JSON.stringify(error).includes(messages[1].content), false)
+    return true
+  })
+})
 test('topic errors and unsupported visual claims are rejected', () => {
   const bad = candidate(); bad.topicId = 'interview'; bad.feedback.strength = 'Your posture was confident.'
   const errors = validateTurn(bad, lesson, messages[1].content)
@@ -31,6 +59,17 @@ test('validation errors automatically correct a candidate before release', async
   assert.equal(result.validation.attempts, 2)
   assert.ok(seen[1].includes('UNSUPPORTED_QUOTE'))
   assert.equal(result.feedback.evidenceQuote, 'I enjoyed cooking')
+})
+test('approved on-topic content uses the reviewer classification without regenerating for label disagreement', async () => {
+  let calls = 0
+  const result = await generateValidatedTurn({ lesson, messages,
+    generate: async () => { calls++; return { ...candidate(), engagement: { latest: 'off_topic', previous: 'none' } } },
+    evaluate: async () => ({ approved: true, errors: [], engagement: { latest: 'engaged', previous: 'none' } }),
+  })
+  assert.equal(calls, 1)
+  assert.equal(result.engagement.latest, 'engaged')
+  assert.equal(result.outcome, 'continue')
+  assert.equal(result.validation.approved, true)
 })
 test('semantic topic failures retry and never expose rejected drafts', async () => {
   let calls = 0

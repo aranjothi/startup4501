@@ -114,6 +114,15 @@ export async function generateValidatedTurn({ lesson, messages, generate, evalua
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
       candidate = await generate({ lesson, messages, candidate, errors, assessment })
+      // A verbatim quote can be shortened safely; invented/paraphrased quotes
+      // must still fail. Review the shortened evidence against the full reply.
+      const quote = candidate?.feedback?.evidenceQuote
+      if (typeof quote === 'string' && quote.length > 120 && messages.at(-1).content.includes(quote)) {
+        let excerpt = quote.slice(0, 120)
+        const boundary = excerpt.lastIndexOf(' ')
+        if (boundary >= 60) excerpt = excerpt.slice(0, boundary)
+        candidate = { ...candidate, feedback: { ...candidate.feedback, evidenceQuote: excerpt } }
+      }
       if (assessment && candidate) candidate = { ...candidate, engagement: assessment }
       // There is objectively no prior user turn on the first exchange. Derive
       // that fact from the transcript instead of asking a model to infer it.
@@ -132,10 +141,12 @@ export async function generateValidatedTurn({ lesson, messages, generate, evalua
             errors = setbackErrors
             continue
           }
-          const mismatch = candidate.engagement.latest !== reviewed.latest || candidate.engagement.previous !== reviewed.previous
           if (!Array.isArray(review.errors)) errors = ['INVALID_REVIEW_ERRORS']
-          else if (review?.approved !== true || review.errors.length || mismatch) errors = [...review.errors, ...(mismatch ? ['ENGAGEMENT_MISMATCH_USE_REVIEWED_ASSESSMENT'] : [])]
+          else if (review?.approved !== true || review.errors.length) errors = [...review.errors]
           if (review?.approved !== true && !errors.length) errors = ['REVIEW_REJECTED']
+          // The reviewer owns classification. If it approves the actual text,
+          // a label disagreement alone does not warrant another generated turn.
+          if (!errors.length) candidate = { ...candidate, engagement: reviewed }
         }
       }
       if (!errors.length) return { ...candidate, outcome: conversationOutcome(candidate.engagement), assessmentVersion: ENGAGEMENT_VERSION, validation: { approved: true, attempts: attempt } }
@@ -144,5 +155,7 @@ export async function generateValidatedTurn({ lesson, messages, generate, evalua
       errors = ['INVALID_MODEL_OUTPUT']
     }
   }
-  throw new Error('VALIDATION_FAILED')
+  const failure = new Error('VALIDATION_FAILED')
+  failure.validationCodes = errors.filter(code => typeof code === 'string' && /^[A-Z][A-Z0-9_]{0,79}$/.test(code)).slice(0, 12)
+  throw failure
 }

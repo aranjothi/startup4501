@@ -24,7 +24,7 @@ async function readBody(request, limit) {
   }
   return Buffer.concat(parts)
 }
-export function createServer({ allowedOrigins = process.env.YIPYIP_ALLOWED_ORIGINS?.split(',').map(value => value.trim()).filter(Boolean), generate = generateTurn, evaluate = evaluateTurn, summarize = generateLessonSummary, reviewSummary = evaluateLessonSummary, transcription = transcribe, voiceConnect, planTask = generateTaskPlan } = {}) {
+export function createServer({ allowedOrigins = process.env.YIPYIP_ALLOWED_ORIGINS?.split(',').map(value => value.trim()).filter(Boolean), generate = generateTurn, evaluate = evaluateTurn, summarize = generateLessonSummary, reviewSummary = evaluateLessonSummary, transcription = transcribe, voiceConnect, planTask = generateTaskPlan, onValidationFailure = detail => console.warn('AI reply validation failed', detail) } = {}) {
   const windows = new Map()
   const allowed = origin => allowedOrigins?.length ? allowedOrigins.includes(origin) : /^chrome-extension:\/\/[a-p]{32}$/.test(origin) || ['http://127.0.0.1:4173', 'http://localhost:4173'].includes(origin)
   function takeRequest() {
@@ -71,6 +71,9 @@ export function createServer({ allowedOrigins = process.env.YIPYIP_ALLOWED_ORIGI
       }
       return send(404, { error: 'Not found.' })
     } catch (error) {
+      if (error.message === 'VALIDATION_FAILED') {
+        onValidationFailure({ path: request.url, codes: error.validationCodes ?? ['INVALID_MODEL_OUTPUT'] })
+      }
       const message = errors[error.message]
       return send(error.message === 'INVALID_CONVERSATION' ? 400 : message ? 503 : 400, { error: message ?? 'Couldn’t process this request. Please retry.' })
     }

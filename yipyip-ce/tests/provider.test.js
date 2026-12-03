@@ -27,6 +27,7 @@ test('AI coaching and task suggestions use an encouraging tone while keeping con
     assert.match(instructions, /avoid empty praise/i)
   }
   assert.match(JSON.parse(calls[0].options.body).instructions, /at most 320 characters/)
+  assert.match(JSON.parse(calls[0].options.body).instructions, /For longer user replies, focus on one useful point/)
   assert.match(JSON.parse(calls[1].options.body).instructions, /at most 200 characters/)
 })
 
@@ -83,6 +84,16 @@ test('evaluateTurn uses the configured reviewer or its independent low-cost defa
   await evaluateTurn({})
   assert.equal(JSON.parse(calls[0].options.body).model, 'gpt-6-luna')
   assert.deepEqual(JSON.parse(calls[0].options.body).reasoning, { effort: 'none' })
+})
+test('review accepts natural on-topic exchanges and reserves rejection for substantive problems', async () => {
+  process.env.OPENAI_API_KEY = 'test-key'
+  const calls = mockFetch(async () => completed({ approved: true, errors: [], engagement: {} }))
+  await evaluateTurn({})
+  const { instructions } = JSON.parse(calls[0].options.body)
+  assert.match(instructions, /Reject only substantive problems/i)
+  assert.match(instructions, /Do not reject for style preferences/i)
+  assert.match(instructions, /When relevance is ambiguous, prefer engaged/i)
+  assert.match(instructions, /do not require the short quote to support every point/i)
 })
 test('generateLessonSummary uses the main model and evaluateLessonSummary uses the review model', async () => {
   process.env.OPENAI_API_KEY = 'test-key'; process.env.OPENAI_MODEL = 'gpt-main'; process.env.OPENAI_REVIEW_MODEL = 'gpt-review'
