@@ -50,19 +50,12 @@ body {
   padding: calc(8px + env(safe-area-inset-top, 0px)) calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow: auto;
 }
 
-.phone-viewport-landscape { justify-content: flex-start; overflow-y: auto; }
-.phone-fit { flex: none; position: relative; }
-.phone-fit > .phone-container { transform: scale(var(--phone-scale, 1)); transform-origin: top left; }
-
-/* Avoid mobile browsers zooming the whole page when a small input is focused. */
-@media (hover: none) and (pointer: coarse) {
-  .phone-screen :is(input, textarea, select) { font-size: 16px !important; }
-}
+.phone-fit { flex: none; position: relative; width: 360px; height: 679px; margin: auto; }
 
 .phone-container {
   position: relative;
