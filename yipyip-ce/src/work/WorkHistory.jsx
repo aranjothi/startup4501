@@ -10,8 +10,8 @@ export default function WorkHistory({ work = { tasks: [], active: null } }) {
     {work.active && <p className="panel-description" role="status">{work.active.workMode ? 'Your Work Mode timer pauses without camera presence. Return to Work to continue.' : work.active.runningSince === null ? 'Your work session is paused.' : 'Your work session is still running.'}</p>}
     {!entries.length ? <section className="panel-card work-history-empty">
       <FiClock aria-hidden="true" />
-      <h3>No completed sessions yet</h3>
-      <p className="panel-description">Finish a work session to see your time, checklist progress, and rewards here.</p>
+      <h3>Your progress starts here</h3>
+      <p className="panel-description">Finish your first session to see your progress and rewards.</p>
     </section> : <>
       <section className="panel-card" aria-label="Saved work summary">
         <h3>Time well spent</h3>

@@ -47,7 +47,7 @@ export function WorkView({ userState, now = Date.now(), loading = false, busy = 
           <WorkCamera camera={camera} />
           <button className="panel-action" disabled={busy || !camera?.present} onClick={async () => { if (await onStartVerified()) close() }}>Start session</button>
         </div> : draft ? <form className="panel-card work-form" onSubmit={async event => { if (await onSave(event, !draft.id)) close() }}>
-          <label>Task title<input required maxLength={120} placeholder="What are you working on?" value={draft.title} onChange={event => onDraft({ title: event.target.value })} /></label>
+          <label>Task title<input required maxLength={120} placeholder="What would you like to tackle?" value={draft.title} onChange={event => onDraft({ title: event.target.value })} /></label>
           <label className="work-duration">Minutes<input required type="number" min="1" max="480" step="1" value={draft.minutes} onChange={event => onDraft({ minutes: event.target.value })} /></label>
           <WorkModeOption checked={draft.workMode === true} onChange={enabled => onDraft({ workMode: enabled })} disabled={busy} />
           <details className="work-extra">
@@ -59,7 +59,7 @@ export function WorkView({ userState, now = Date.now(), loading = false, busy = 
           {!draft.id && <button type="button" className="work-text-button" disabled={busy} onClick={async event => { if (await onSave(event, false)) close() }}>Save for later</button>}
         </form> : mode === 'suggest' ?
           <form className="panel-card work-form" onSubmit={onSuggest}>
-            <label>Describe your task<textarea required maxLength={2000} rows={3} placeholder="I need to tidy my room…" value={description} onChange={event => onDescription(event.target.value)} disabled={planning} /></label>
+            <label>Describe your task<textarea required maxLength={2000} rows={3} placeholder="I’d like to tidy my room…" value={description} onChange={event => onDescription(event.target.value)} disabled={planning} /></label>
             <WorkModeOption checked={workMode} onChange={onWorkMode} disabled={busy || planning} />
             <button className="panel-action" disabled={planning || busy || !description.trim()}>{planning ? 'Thinking…' : 'Suggest a task'}</button>
             {planning ? <button type="button" className="work-text-button" onClick={onCancelPlanning}>Cancel suggestion</button> : <button type="button" className="work-text-button" disabled={busy} onClick={onManual}>Create manually</button>}
@@ -91,7 +91,7 @@ export function WorkView({ userState, now = Date.now(), loading = false, busy = 
     {loading ? <p role="status">Loading your tasks…</p> : active ? <>
       <section className="panel-card work-focus" aria-label="Current session" data-phase={expired ? 'complete' : cameraPaused || active.runningSince === null ? 'paused' : 'running'}>
         <h3 tabIndex={-1}>{active.title}</h3>
-        <span className="work-eyebrow" role="status">{expired ? 'Time’s up' : cameraPaused ? 'Paused — return to frame' : active.runningSince === null ? 'Paused' : 'Focusing'}</span>
+        <span className="work-eyebrow" role="status">{expired ? 'Time well spent!' : cameraPaused ? 'Paused — return to frame' : active.runningSince === null ? 'Paused' : 'Focusing'}</span>
         <div className={`work-session-scene ${active.workMode ? 'has-camera' : ''}`}>
           <div className="work-progress">
             <svg className="work-progress-ring" viewBox="0 0 200 200" role="progressbar" aria-label="Session progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
@@ -232,7 +232,7 @@ export default function WorkScreen({ userState, onUpdate, onBack, onCompleted = 
       if (type === 'FINISH_WORK') {
         onCompleted(workCompletion(state, userState.work.active.id))
       }
-      if (type === 'STOP_WORK') setNotice('Session stopped. You can start again whenever you’re ready.')
+      if (type === 'STOP_WORK') setNotice('Session stopped. A fresh start is here when you’re ready.')
       return state
     } catch (err) { if (mounted.current) setError(err.message); return false }
     finally { mutationRef.current = false; if (mounted.current) setBusy(false) }
@@ -262,7 +262,7 @@ export default function WorkScreen({ userState, onUpdate, onBack, onCompleted = 
         if (!started) setDraft(task)
         return !!started
       }
-      setNotice('Task saved.')
+      setNotice('Task saved. Ready when you are!')
       return true
     } catch (err) { setError(err.message) }
     return false

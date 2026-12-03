@@ -1,0 +1,122 @@
+/* One toy-box palette across the active app. Flat fills, squishy edges,
+   and a solid lower edge make controls feel like little physical buttons. */
+:root { --app-backdrop: #f1f8ff; --app-surface: #f1f8ff; --app-white: #fffefa; --app-blue: #4387e9; --app-blue-deep: #284d82; --app-blue-border: #a6c8ed; --app-blue-soft: #e1efff; --toy-ink: #36598d; --toy-gold: #ffdc87; --toy-coral: #f69a9c; --toy-mint: #d7f0e4; }
+.phone-screen { color: var(--toy-ink); cursor: url('../assets/cursors/glove-point.svg') 11 3, auto; }
+.phone-screen button:not(:disabled), .phone-screen summary, .phone-screen label:has(input[type='checkbox']), .phone-screen label:has(input[type='radio']) { cursor: url('../assets/cursors/glove-point.svg') 11 3, pointer; }
+.phone-screen input:not([type='checkbox']):not([type='radio']), .phone-screen textarea { cursor: text; user-select: text; }
+.phone-screen button:disabled { cursor: not-allowed; }
+.phone-screen :focus-visible { outline: 3px solid #e5a934; outline-offset: 3px; }
+.phone-screen :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, [contenteditable='true']):focus-visible { outline: none; border-color: #82a9da; box-shadow: 0 0 0 2px #82aae026; }
+.phone-screen .panel-screen { background: #f1f8ff; }
+.phone-screen .panel-title-pill { background: #dcecff; border: 2px solid #779bcd; border-radius: 21px 24px 20px 25px; box-shadow: 0 4px 0 #bed6f2; padding: 7px 20px; }
+.phone-screen .panel-title { color: #315a94; }
+.phone-screen .panel-balance { background: #fff0bc; border: 2px solid #dfbd67; box-shadow: 0 3px 0 #ead391; color: #75552a; }
+.phone-screen .panel-back-btn { background: white; border: 1.5px solid #c2d5ed; border-radius: 14px; padding: 7px 8px; color: #3c6296; }
+.phone-screen .panel-back-text { font-size: 11px; }
+.phone-screen .panel-card { background: #fffefa; border-width: 2px; border-radius: 22px; box-shadow: 0 4px 0 #dce8f5; }
+.phone-screen .panel-body { padding-bottom: 9px; }
+.phone-screen .panel-action, .phone-screen .journey-primary { background: #4387e9; color: white; border: 2px solid #3065b3; border-radius: 17px; box-shadow: 0 4px 0 #3065b3; transition: transform 140ms ease, background-color 140ms ease; }
+.phone-screen .panel-action:hover:not(:disabled), .phone-screen .journey-primary:hover:not(:disabled) { background: #5298f6; transform: scale(1.015); }
+.phone-screen .panel-action:active:not(:disabled), .phone-screen .journey-primary:active:not(:disabled) { transform: scale(.97); box-shadow: 0 2px 0 #3065b3; }
+.phone-screen .panel-action:disabled, .phone-screen .journey-primary:disabled { opacity: .48; }
+.phone-screen .panel-description { color: #506e94; line-height: 1.55; }
+.phone-screen input:not([type='checkbox']):not([type='radio']), .phone-screen textarea { border-radius: 13px; border-color: #b4cce9; background: #fff; }
+.phone-screen input[type='checkbox'], .phone-screen input[type='radio'] { accent-color: #4387e9; }
+.phone-screen .work-secondary, .phone-screen .work-icon-button, .phone-screen .history-tabs button { border: 2px solid #b3cbea; background: #fff; border-radius: 15px; box-shadow: 0 3px 0 #d5e3f3; }
+.phone-screen .history-tabs button[aria-selected='true'] { border-color: #3977c9; background: #4387e9; color: #fff; box-shadow: 0 3px 0 #3977c9; }
+.phone-screen .tasks-menu-option { border-radius: 25px; border: 2px solid #b3a2de; box-shadow: 0 5px 0 #d8cef0; background: #eee7ff; padding: 17px 14px; }
+.phone-screen .tasks-menu-work { background: #e0f4e9; border-color: #94c4ac; box-shadow: 0 5px 0 #c3e4d4; }
+.phone-screen .tasks-menu-icon { width: 39px; height: 39px; border: 2px solid #fff; border-radius: 15px; }
+.phone-screen .tasks-menu-copy strong, .phone-screen .work-question { font-family: 'DynaPuff', system-ui, sans-serif; font-weight: 400; }
+.phone-screen .tasks-menu-copy small { opacity: 1; }
+.phone-screen .work-choice-pill { border-radius: 23px; box-shadow: 0 5px 0 #bed6ed; padding-block: 14px; }
+.phone-screen .work-choice-create { background: #4387e9; border-color: #3065b3; box-shadow: 0 5px 0 #3065b3; }
+.phone-screen .work-choice-suggest { background: #fff0c9; border-color: #d5b361; color: #7c5d2c; box-shadow: 0 5px 0 #ecd18d; }
+.phone-screen .work-focus { background: #e8f3ff; border-color: #93b7e4; box-shadow: 0 5px 0 #bed6f2; }
+.phone-screen .work-clock { color: #315d9d; }
+.phone-screen .work-modal-backdrop, .phone-screen .history-delete-backdrop, .phone-screen .practice-pause-backdrop { background: #496bd947; backdrop-filter: none; }
+.phone-screen .work-modal, .phone-screen .history-delete-dialog, .phone-screen .practice-pause-card { background: #f5faff; border: 3px solid #82aae0; border-radius: 28px; box-shadow: 0 7px 0 #547eb9, 0 15px 30px #31507926; }
+.phone-screen .work-modal-header h2, .phone-screen .work-list-heading, .phone-screen .work-history-empty h3 { font-family: 'DynaPuff', system-ui, sans-serif; font-weight: 400; }
+.phone-screen .topic-choice { background: #fffefa; border: 2px solid #bfd2eb; border-radius: 19px; box-shadow: 0 3px 0 #dbe6f3; }
+.phone-screen .topic-choice.selected { background: var(--topic-icon-bg, #e6f1ff); border-color: var(--topic-accent, #4387e9); }
+.phone-screen .lesson-row { background: #fff; border-width: 2px; border-radius: 18px; padding-block: 12px; }
+.phone-screen .lesson-number { border-radius: 10px; background: var(--topic-accent, #4387e9); }
+.phone-screen .topic-icon-badge { border: 2px solid white; border-radius: 12px; }
+.phone-screen .converse-options { background: white; border-radius: 18px; }
+.phone-screen .lesson-chat { background: #f4f9ff; }
+.phone-screen .conversation-header { border-bottom: 2px dashed #c9ddf4; }
+.phone-screen .conversation-avatar { background: #ffe5a7; border: 2px solid white; color: #7a643d; border-radius: 15px; }
+.phone-screen .conversation-person strong { font-size: 12px; color: #315483; }
+.phone-screen .conversation-back { background: white; border: 1.5px solid #c2d5ed; border-radius: 13px; padding: 2px; }
+.phone-screen .conversation-brief { border: 1.5px solid #c5daf4; background: #eaf3ff; border-radius: 15px; }
+.phone-screen .lesson-chat .assistant .message-bubble { background: white; border: 1.5px solid #c3d7ef; box-shadow: 0 3px 0 #e0eaf6; }
+.phone-screen .lesson-chat .user .message-bubble { background: #4387e9; border: 1.5px solid #3272cb; box-shadow: 0 3px 0 #3272cb; }
+.phone-screen .lesson-chat .feedback-content { border: 1.5px solid #e5ce92; background: #fff6dc; border-radius: 18px; }
+.phone-screen .lesson-chat .lesson-composer { border: 2px solid #a6c6ed; border-radius: 23px; box-shadow: 0 4px 0 #d4e5f8; }
+.phone-screen .lesson-chat .lesson-composer textarea { border: 0; }
+.phone-screen .lesson-chat .composer-send { background: #4387e9; border-radius: 13px; }
+.phone-screen .lesson-chat .panel-footer { border-top: 2px dashed #d9e7f6; padding-bottom: 4px; }
+.phone-screen .lesson-summary-icon { background: #ffe8a7; color: #9b6c24; border: 2px solid #fff; border-radius: 18px; }
+.phone-screen .lesson-summary-feedback { background: #fff6dc; border: 2px solid #e8d39b; border-radius: 20px; }
+.phone-screen .wardrobe-preview-caption { background: #fff; border-radius: 99px; }
+.phone-screen .wardrobe-item { border-radius: 21px; box-shadow: 0 4px 0 #d9e7f6; }
+.phone-screen .wardrobe-buy { border-radius: 13px; background: #4387e9; color: white; border: 1px solid #3065b3; }
+.phone-screen .reward-notification { border: 2px solid #b3d2ed; border-radius: 22px; background: #fffefa; box-shadow: 0 5px 0 #94b6df, 0 8px 18px #31507920; }
+.phone-screen .welcome-screen { background: #fff9eb; }
+.phone-screen .welcome-pet-disc { background: #ffdf8c; border: 4px solid white; box-shadow: 0 7px 0 #efc665; }
+.phone-screen .welcome-features span { border: 2px solid #c1d8ef; background: white; border-radius: 15px; }
+.phone-screen .journey-survey .survey-card { background: #fffefa; border: 2px solid #c1d8ef; }
+
+/* The original home arrangement, with room for the phone outline and notch. */
+.phone-screen .app {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  padding: 44px 16px 18px;
+  overflow: hidden;
+  background: #fff9ec url('../assets/ui/yipyip_bg.png') center bottom / cover no-repeat;
+}
+.app > * { min-width: 0; }
+.app .header { position: relative; z-index: 3; justify-content: space-between; gap: 6px; width: 100%; height: 44px; flex-shrink: 0; }
+.app .pet-pill { flex: 0 0 86px; min-width: 0; height: 42px; gap: 4px; padding: 4px; background: white; border: 2px solid #aac9ed; border-radius: 17px; box-shadow: 0 3px 0 #d8e6f3; }
+.app .pet-pill-avatar { width: 26px; height: 26px; background: #ffe2a0; }
+.app .pet-pill-name { font-family: 'DynaPuff', system-ui, sans-serif; font-size: 11px; font-weight: 400; color: #325a90; max-width: 42px; }
+.app .pet-pill-level { font-size: 8px; color: #6384ac; }
+.app .nav-right { position: relative; inset: auto; display: flex; flex: 1; min-width: 0; width: auto; height: 42px; gap: 3px; padding: 4px 5px; background: white; border: 2px solid #aac9ed; border-radius: 17px; box-shadow: 0 3px 0 #d8e6f3; z-index: 3; }
+.app .nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; min-width: 0; gap: 3px; padding: 3px 1px; border: 0; border-radius: 9px; color: #5d81ae; background: #edf5ff; transition: transform .15s, background-color .15s; }
+.app .nav-btn:hover { background: #ddecff; transform: scale(1.04); }
+.app .nav-btn:active { transform: scale(.96); }
+.app .nav-btn[title='Tasks'] { background: #ffe5a1; color: #8a662e; }
+.app .nav-btn svg { width: 15px; height: 15px; }
+.app .nav-label { font-size: 7px; font-weight: 700; letter-spacing: 0; }
+.app .coins { flex-shrink: 0; gap: 2px; min-width: 40px; justify-content: center; padding: 5px 3px; border: 1px solid #d9b865; border-radius: 11px; background: #ffedb3; color: #79602d; font-size: 11px; }
+.app .coins .coin-icon { width: 12px; height: 12px; }
+.app .pet-card { position: relative; z-index: 2; flex-shrink: 0; padding: 0; background: none; }
+.app .stats-inner { display: flex; flex-direction: column; gap: 6px; padding: 0; }
+.app .stat-row { position: relative; display: flex; align-items: center; gap: 9px; min-height: 54px; padding: 7px 10px; border: 1.5px solid #b5d0ed; border-radius: 17px; background: #e8f3ff; box-shadow: 0 3px 0 #d6e5f3; }
+.app .stat-row:has(.icon-hunger) { border-color: #ebc296; background: #fff0d9; box-shadow: 0 3px 0 #f2d9b6; }
+.app .stat-row:has(.icon-mood) { border-color: #e8b8cb; background: #ffeaf1; box-shadow: 0 3px 0 #f0d2df; }
+.app .stat-icon-circle { position: static; width: 28px; height: 28px; border-radius: 11px; }
+.app .stat-icon-circle svg { width: 16px; height: 16px; }
+.app .stat-body { min-width: 0; gap: 5px; }
+.app .stat-top { flex-direction: row; align-items: center; gap: 6px; }
+.app .stat-name { padding: 0; font-size: 11px; line-height: 1.2; color: #3e618e; }
+.app .stat-subtitle { display: block; font-size: 9px; line-height: 1.2; color: #5a7a9a; }
+.app .stat-value { font-family: 'DynaPuff', system-ui, sans-serif; font-size: 10px; font-weight: 400; color: #47688f; }
+.app .bar-track { width: 100%; height: 5px; background: #ffffffc4; border: 0; }
+.app .bar-fill.xp { background: #6498df; }
+.app .bar-fill.hunger { background: #f0b05f; }
+.app .bar-fill.mood { background: #e78cab; }
+.app .recommended-slot { position: relative; z-index: 2; display: block; flex-shrink: 0; width: 100%; height: auto; margin: 0; }
+.app .recommended-lesson { position: relative; inset: auto; width: 100%; min-height: 61px; max-height: 80px; overflow: hidden; padding: 10px 47px 10px 12px; border: 2px solid var(--recommend-border); border-radius: 18px; background: var(--recommend-bg); color: var(--recommend-text); box-shadow: 0 4px 0 var(--recommend-border); overflow-wrap: anywhere; }
+.app .recommended-lesson > span:first-child { font-size: 9px; line-height: 1.3; margin-bottom: 4px; color: var(--recommend-label); }
+.app .recommended-lesson strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-height: 30px; overflow: hidden; font-size: 11px; line-height: 1.35; }
+.app .recommended-lesson .recommended-topic-icon { right: 9px; width: 29px; height: 29px; border: 2px solid white; border-radius: 11px; background: #ffffffc9; color: var(--recommend-text); }
+.app .recommended-lesson .recommended-topic-icon svg { width: 16px; height: 16px; }
+.app .home-notices { position: absolute; top: 357px; left: 25px; right: 25px; z-index: 8; pointer-events: none; }
+.app .home-notices .feed-notif { position: relative; inset: auto; padding: 7px 12px; border: 1.5px solid #e0c878; background: #fff4c9; color: #77602d; }
+@media (prefers-reduced-motion: reduce) { .phone-screen button, .phone-screen .panel-action, .phone-screen .journey-primary, .app .nav-btn { transition: none; }.phone-screen .panel-action:hover:not(:disabled), .phone-screen .journey-primary:hover:not(:disabled), .app .nav-btn:hover { transform: none; } }
+@media (forced-colors: active) { .phone-screen button, .phone-screen .panel-card { box-shadow: none; border: 2px solid ButtonText; } }

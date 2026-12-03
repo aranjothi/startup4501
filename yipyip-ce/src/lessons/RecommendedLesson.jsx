@@ -2,10 +2,10 @@ import { useState } from 'react'
 import TopicIcon from './TopicIcon'
 
 const PALETTES = [
-  { background: '#233d73', text: '#f3f6ff', label: '#c9d9ff', border: '#456299' },
-  { background: '#225a60', text: '#effdff', label: '#c2e7eb', border: '#428088' },
-  { background: '#494378', text: '#f7f4ff', label: '#dcd4ff', border: '#6d659b' },
-  { background: '#684465', text: '#fff3fd', label: '#ebcde7', border: '#8d6889' },
+  { background: '#fff2c7', text: '#75542d', label: '#957140', border: '#e3c47e' },
+  { background: '#e5f5ed', text: '#2d6a5c', label: '#527e70', border: '#add2bc' },
+  { background: '#e5efff', text: '#355d9a', label: '#617fa7', border: '#a9c8eb' },
+  { background: '#ffedf0', text: '#91556a', label: '#9b6a7a', border: '#e4b5c5' },
 ]
 
 export default function RecommendedLesson({ lesson, onOpen }) {

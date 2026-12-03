@@ -1,17 +1,17 @@
 import { validatePlan } from '../src/work/model.js'
 import http from 'node:http'
 import { pathToFileURL } from 'node:url'
-import { generateValidatedTurn, validateRequest } from './validation.js'
-import { generateTurn, evaluateTurn, transcribe, generateTaskPlan } from './provider.js'
+import { generateValidatedTurn, generateValidatedSummary, validateRequest, validateSummaryRequest } from './validation.js'
+import { generateTurn, evaluateTurn, generateLessonSummary, evaluateLessonSummary, transcribe, generateTaskPlan } from './provider.js'
 import { attachVoiceServer } from './voice.js'
 
 try { process.loadEnvFile('.env') } catch (error) { if (error.code !== 'ENOENT') throw error }
 const errors = {
-  TASK_PLAN_FAILED: 'Couldn’t create a task suggestion. Try again or create your task manually.',
-  AI_NOT_CONFIGURED: 'AI assistance is temporarily unavailable. Please try again shortly.',
-  AI_UNAVAILABLE: 'The AI service is unavailable. Check the server’s model settings, API access, or billing, then retry.',
-  VALIDATION_FAILED: 'We couldn’t validate that reply and feedback. Your message is still here; please retry.',
-  INVALID_CONVERSATION: 'This conversation could not be processed. Please start a new lesson.',
+  TASK_PLAN_FAILED: 'Let’s try that task again, or create one yourself.',
+  AI_NOT_CONFIGURED: 'AI is unavailable. Try again shortly.',
+  AI_UNAVAILABLE: 'AI is unavailable. Try again shortly.',
+  VALIDATION_FAILED: 'Your message is saved. Let’s try getting that reply again.',
+  INVALID_CONVERSATION: 'Couldn’t load this conversation. Start a new lesson.',
   TRANSCRIPTION_FAILED: 'Couldn’t transcribe this recording. Try again or type your reply.',
 }
 async function readBody(request, limit) {
@@ -24,9 +24,9 @@ async function readBody(request, limit) {
   }
   return Buffer.concat(parts)
 }
-export function createServer({ allowedOrigins = process.env.YIPYIP_ALLOWED_ORIGINS?.split(',').map(value => value.trim()).filter(Boolean), generate = generateTurn, evaluate = evaluateTurn, transcription = transcribe, voiceConnect, planTask = generateTaskPlan } = {}) {
+export function createServer({ allowedOrigins = process.env.YIPYIP_ALLOWED_ORIGINS?.split(',').map(value => value.trim()).filter(Boolean), generate = generateTurn, evaluate = evaluateTurn, summarize = generateLessonSummary, reviewSummary = evaluateLessonSummary, transcription = transcribe, voiceConnect, planTask = generateTaskPlan } = {}) {
   const windows = new Map()
-  const allowed = origin => allowedOrigins?.length ? allowedOrigins.includes(origin) : /^chrome-extension:\/\/[a-p]{32}$/.test(origin) || origin === 'http://127.0.0.1:4173'
+  const allowed = origin => allowedOrigins?.length ? allowedOrigins.includes(origin) : /^chrome-extension:\/\/[a-p]{32}$/.test(origin) || ['http://127.0.0.1:4173', 'http://localhost:4173'].includes(origin)
   function takeRequest() {
     const minute = Math.floor(Date.now() / 60000)
     const count = windows.get(minute) ?? 0
@@ -41,6 +41,7 @@ export function createServer({ allowedOrigins = process.env.YIPYIP_ALLOWED_ORIGI
     response.setHeader('Vary', 'Origin')
     response.setHeader('Access-Control-Allow-Headers', 'Content-Type')
     response.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
+    if (request.method === 'GET' && request.url === '/api/health') return send(200, { service: 'yipyip' })
     if (request.method === 'OPTIONS') { response.writeHead(204); response.end(); return }
     if (request.method !== 'POST') return send(405, { error: 'Method not allowed.' })
     if (!takeRequest()) return send(429, { error: 'Please wait a moment before sending another reply.' })
@@ -56,6 +57,10 @@ export function createServer({ allowedOrigins = process.env.YIPYIP_ALLOWED_ORIGI
       if (request.url === '/api/turn') {
         const input = validateRequest(JSON.parse((await readBody(request, 100000)).toString('utf8')))
         return send(200, await generateValidatedTurn({ ...input, generate, evaluate }))
+      }
+      if (request.url === '/api/lesson-summary') {
+        const input = validateSummaryRequest(JSON.parse((await readBody(request, 100000)).toString('utf8')))
+        return send(200, await generateValidatedSummary({ ...input, generate: summarize, evaluate: reviewSummary }))
       }
       if (request.url === '/api/transcribe') {
         const type = (request.headers['content-type'] ?? '').split(';')[0]

@@ -36,3 +36,12 @@
 .pause-home { display: inline-flex; gap: 6px; align-items: center; justify-content: center; background: none; color: #587397; border: none; font: inherit; font-size: 10px; padding: 13px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .lesson-chat .chat-message, .typing-indicator, .typing-indicator i, .voice-wave i, .practice-pause-card, .lesson-chat .composer-icon.recording { animation: none; }.lesson-chat .composer-send { transition: none; }.lesson-chat * { scroll-behavior: auto; } }
 .lesson-chat .reply-speech-notes { margin-top: 10px; padding-top: 8px; border-top: 1px solid #eddfc6; color: #8c6b44; }
+.lesson-summary { text-align: center; padding: 6px 2px 10px; }
+.lesson-summary-icon { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: #e7f2ff; color: #357bd8; font-size: 22px; margin-bottom: 8px; }
+.lesson-summary h2 { font-family: 'DynaPuff', system-ui, sans-serif; color: #1e3a70; font-weight: 400; font-size: 24px; margin: 4px 0 6px; }
+.lesson-summary-title { font-size: 11px; color: #587397; margin-bottom: 10px; }
+.lesson-summary-stats { display: flex; flex-direction: column; gap: 4px; font-size: 10px; font-weight: 600; color: #35455f; margin-bottom: 10px; }
+.lesson-summary-feedback { text-align: left; background: #fff8ee; border: 1px solid #eddfc6; border-radius: 13px; padding: 12px; margin-bottom: 10px; }
+.lesson-summary-feedback h4 { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #8c6b44; margin: 0 0 3px; }.lesson-summary-feedback h4:not(:first-child) { margin-top: 10px; }
+.lesson-summary-feedback p { font-size: 10px; color: #626c79; line-height: 1.6; }
+.lesson-summary-note { display: flex; align-items: center; gap: 6px; text-align: left; font-size: 9px; color: #7f83a0; background: #edf0fa; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }.lesson-summary-note svg { flex-shrink: 0; }

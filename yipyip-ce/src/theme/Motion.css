@@ -1,0 +1,95 @@
+/* Shared timing keeps the little reactions quick and consistent. Individual
+   translate/scale properties preserve each control's existing placement. */
+.phone-screen {
+  --motion-fast: 140ms;
+  --motion-main: 200ms;
+  --motion-ease: cubic-bezier(.2, .8, .25, 1);
+}
+.phone-screen button,
+.phone-screen summary,
+.phone-screen :is(.panel-card, .wardrobe-item, .survey-radio, .work-mode-option, .work-checklist label, .converse-option-check, .choice-check, .survey-progress span) {
+  transition: background-color var(--motion-main) ease,
+    color var(--motion-fast) ease, border-color var(--motion-main) ease,
+    box-shadow var(--motion-main) ease, opacity var(--motion-fast) ease,
+    filter var(--motion-fast) ease, transform var(--motion-main) var(--motion-ease),
+    translate var(--motion-fast) var(--motion-ease), scale var(--motion-fast) var(--motion-ease);
+}
+/* Draggable food stays in place throughout a gesture. */
+.phone-screen button:not(:disabled):not(.treat-group):active {
+  scale: .97;
+  translate: 0 1px;
+  transition-duration: 90ms;
+}
+.phone-screen button:disabled { translate: none; scale: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .phone-screen button:not(:disabled):not(.treat-group):hover:not(:active) { translate: 0 -1px; }
+  .phone-screen summary:hover { filter: brightness(1.025); }
+  .phone-screen :is(.survey-radio, .work-mode-option, .work-checklist label):hover { border-color: #82a9da; }
+  .phone-screen .tasks-menu-option:hover .tasks-menu-chevron { translate: 3px 0; }
+}
+.phone-screen .tasks-menu-chevron { transition: translate var(--motion-main) var(--motion-ease); }
+.phone-screen :is(input, textarea, select) {
+  transition: border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease, box-shadow var(--motion-main) ease,
+    outline-color var(--motion-fast) ease;
+}
+.phone-screen :is(input, textarea, select):focus-visible { box-shadow: 0 0 0 3px #82aae026; }
+.phone-screen :is(.choice-check, .converse-option-check) { scale: .8; }
+.phone-screen :is(.selected, [aria-pressed='true']) .choice-check,
+.phone-screen [aria-pressed='true'] .converse-option-check { scale: 1; }
+.phone-screen .work-step-done { color: #52776b; }
+.phone-screen .work-checklist input { transition: accent-color var(--motion-fast) ease; }
+.phone-screen :is(.section-chevron, .feedback-chevron, .conversation-brief summary > svg:last-child) {
+  transition: transform var(--motion-main) var(--motion-ease);
+}
+.phone-screen details[open] > :not(summary) { animation: ui-detail-in 180ms var(--motion-ease); }
+/* Browsers supporting intrinsic-size interpolation also animate closing. */
+@supports (interpolate-size: allow-keywords) {
+  .phone-screen details::details-content {
+    interpolate-size: allow-keywords;
+    height: 0;
+    overflow: clip;
+    transition: height var(--motion-main) var(--motion-ease),
+      content-visibility var(--motion-main) allow-discrete;
+  }
+  .phone-screen details[open]::details-content { height: auto; }
+}
+.phone-screen .app[aria-hidden='false'],
+.phone-screen .panel-screen.panel-opening,
+.phone-screen .welcome-screen { animation: ui-screen-in 220ms var(--motion-ease) both; }
+.phone-screen .panel-screen.panel-closing { animation: ui-screen-out 180ms ease-in both; }
+.phone-screen :is(.survey-step, .lesson-summary, .work-history-content, .work-finish-content) {
+  animation: ui-content-in var(--motion-main) var(--motion-ease) both;
+}
+/* Keep the existing modal, message, tutorial, and reward animations. */
+.phone-screen :is(.feed-notif, .lesson-error, .shop-error, .wardrobe-notice) {
+  animation: ui-content-in 180ms var(--motion-ease) both;
+}
+.phone-screen .bar-fill { transition: width 220ms var(--motion-ease), background-color var(--motion-main) ease; }
+.phone-screen .work-progress-fill { transition: stroke-dashoffset 220ms ease, stroke var(--motion-main) ease; }
+.phone-screen .home-pet-image { transition: scale var(--motion-main) var(--motion-ease), filter var(--motion-main) ease; }
+.phone-screen .pet-ground-shadow { transition: opacity var(--motion-main) ease, scale var(--motion-main) ease; }
+@keyframes ui-screen-in {
+  from { opacity: 0; translate: 0 7px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes ui-screen-out {
+  from { opacity: 1; translate: 0 0; }
+  to { opacity: 0; translate: 0 5px; }
+}
+@keyframes ui-content-in {
+  from { opacity: 0; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes ui-detail-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .phone-screen *, .phone-screen *::before, .phone-screen *::after, .phone-screen details::details-content {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .phone-screen button:not(.treat-group),
+  .phone-screen .tasks-menu-chevron,
+  .phone-screen .home-pet-image,
+  .phone-screen .pet-ground-shadow { translate: none !important; scale: 1 !important; }
+}

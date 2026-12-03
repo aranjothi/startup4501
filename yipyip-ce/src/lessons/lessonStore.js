@@ -22,6 +22,28 @@ async function read(action) {
   })
 }
 export const getAttempt = id => read(store => store.get(id))
+export async function saveLessonOverview(id, overview) {
+  const fields = ['overview', 'strength', 'improvement']
+  if (!fields.every(field => typeof overview?.[field] === 'string' && overview[field].trim() && overview[field].length <= 2000)) throw new Error('This summary could not be saved.')
+  const summaryOverview = Object.fromEntries(fields.map(field => [field, overview[field]]))
+  const db = await database()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('attempts', 'readwrite')
+    const store = tx.objectStore('attempts')
+    let saved = false
+    const request = store.get(id)
+    request.onsuccess = () => {
+      // Update only summary metadata; a late request must not recreate deleted
+      // history or overwrite completed messages, timestamps or reward receipts.
+      if (!request.result?.completedAt) return
+      store.put({ ...request.result, summaryOverview })
+      saved = true
+    }
+    tx.oncomplete = () => resolve(saved)
+    tx.onerror = () => reject(tx.error)
+    tx.onabort = () => reject(tx.error ?? new Error('This summary could not be saved.'))
+  })
+}
 export async function deleteAttempt(id) {
   if (typeof id !== 'string' || !id) throw new Error('Choose a conversation to delete.')
   const db = await database()

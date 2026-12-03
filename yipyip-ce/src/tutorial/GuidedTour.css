@@ -1,0 +1,39 @@
+.tour-backdrop { position: absolute; inset: 0; z-index: 700; display: flex; align-items: center; padding: 46px 18px 30px; background: #496bd947; overflow-y: auto; }
+.tour-card { width: 100%; max-height: 100%; overflow-y: auto; margin: auto; padding: 22px 16px 18px; border: 3px solid #3478df; border-radius: 32px; text-align: center; background: #f4faff; box-shadow: 0 7px 0 #2356a8, 0 15px 28px #29497933; animation: tour-pop .3s ease both; }
+.tour-guide { display: flex; align-items: center; gap: 9px; color: #24416c; }
+.tour-mascot { position: relative; flex: 0 0 66px; height: 80px; display: grid; align-items: end; justify-items: center; border-radius: 50% 50% 42% 42%; background: #ffe89a; border: 2px solid #f5c95d; transform: rotate(-5deg); }
+.tour-dog { width: 76px; height: 86px; object-fit: contain; transform-origin: bottom center; animation: tour-wag 2.4s ease-in-out infinite; }
+.tour-mascot-star { position: absolute; top: -9px; right: -8px; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid #fff; border-radius: 9px; background: #ff8db8; color: #73345c; transform: rotate(16deg); z-index: 1; }
+.tour-speech { position: relative; flex: 1; min-width: 0; padding: 12px; border: 2px solid #3478df; border-radius: 21px 21px 21px 6px; background: #fff; box-shadow: 0 4px 0 #bdd8ff; text-align: left; }
+.tour-eyebrow { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 3px; font-size: 9px; font-weight: 700; color: #4372b2; margin-bottom: 6px; }
+.tour-eyebrow > span { padding: 2px 6px; background: #e5f4ff; border-radius: 99px; font-size: 8px; white-space: nowrap; }
+.tour-callout-title { font-family: 'DynaPuff', system-ui, sans-serif; color: #2356a8; font-weight: 400; font-size: 15px; line-height: 1.3; margin: 0 0 5px; }
+.tour-callout-body { font-size: 11px; line-height: 1.45; color: #36577d; margin: 0; }
+.tour-skip { display: block; margin: 8px 0 0; padding: 3px 0; background: none; border: none; color: #47668d; font: inherit; font-size: 10px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tour-skip:focus-visible, .tour-next:focus-visible { outline: 3px solid #f0af32; outline-offset: 3px; }
+.tour-card .tour-guide { flex-direction: column; gap: 18px; }
+.tour-card .tour-mascot { flex-basis: auto; width: 112px; height: 106px; }
+.tour-card .tour-dog { width: 120px; height: 120px; }
+.tour-card .tour-speech { width: 100%; padding: 17px; border-radius: 24px; text-align: center; }
+.tour-card .tour-callout-title { font-size: 23px; margin-bottom: 9px; }
+.tour-card .tour-callout-body { font-size: 12px; }
+.tour-card .tour-skip { margin-inline: auto; }
+.tour-card .tour-eyebrow { margin-bottom: 12px; }
+.tour-card .tour-next { width: 100%; margin-top: 16px; border: 2px solid #245bb4; border-radius: 18px; background: #3982ed; box-shadow: 0 4px 0 #245bb4; padding: 10px 16px; font-size: 13px; }
+.tour-spotlight-layer { position: absolute; inset: 0; z-index: 700; pointer-events: none; }
+.tour-dim { position: absolute; background: #496bd947; pointer-events: auto; }
+.tour-ring { position: absolute; border: 3px solid #3784f3; border-radius: 17px; box-shadow: 0 0 0 4px #fff9, 0 0 0 7px #71b8ff80; animation: tour-pulse 1.6s ease-in-out infinite; }
+.tour-callout { position: absolute; pointer-events: auto; animation: tour-pop .25s ease both; }
+/* Reserve space in the chat layout: the guide never covers messages or input. */
+.conversation-tour-guide { width: 100%; flex-shrink: 0; }
+.conversation-tour-guide .tour-guide { padding: 0 1px 5px; }
+.conversation-tour-guide .tour-mascot { flex-basis: 48px; height: 55px; }
+.conversation-tour-guide .tour-dog { width: 57px; height: 65px; }
+.conversation-tour-guide .tour-speech { padding: 9px 11px; border-radius: 18px 18px 18px 5px; }
+.conversation-tour-guide .tour-callout-title { font-size: 13px; }
+.conversation-tour-guide .tour-skip { margin-top: 4px; }
+.tour-lesson-tint { position: absolute; inset: 0; background: #6d9bee0d; pointer-events: none; }
+@keyframes tour-pop { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
+@keyframes tour-wag { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes tour-pulse { 0%, 100% { border-color: #3784f3; } 50% { border-color: #86baff; } }
+@media (prefers-reduced-motion: reduce) { .tour-card, .tour-callout, .tour-ring, .tour-dog { animation: none; } }

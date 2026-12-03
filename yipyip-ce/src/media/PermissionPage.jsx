@@ -10,24 +10,27 @@ const audio = params.get('audio') === 'true'
 const video = params.get('video') === 'true'
 const label = audio && video ? 'Camera and microphone' : audio ? 'Microphone' : 'Camera'
 
-function PermissionPage() {
+// Split out so the consent flow is testable as a plain function, without mounting a React tree.
+export function requestPermission({ id, audio, video, label }, { setError, getUserMedia, openChannel = name => new BroadcastChannel(name) } = {}) {
+  if (!id || (!audio && !video)) { setError('Open device access from a YipYip lesson.'); return () => {} }
+  const channel = openChannel(`yipyip-media-${id}`)
+  let active = true
+  getUserMedia({ audio, video }).then(stream => {
+    // This window only obtains consent. Never record or send media from here.
+    stream.getTracks().forEach(track => track.stop())
+    if (active) channel.postMessage({ id, status: 'granted' })
+  }).catch(err => {
+    if (active) {
+      setError(mediaAccessError(err, label))
+      channel.postMessage({ id, status: 'error', name: err.name, message: err.message })
+    }
+  })
+  return () => { active = false; channel.close() }
+}
+
+export function PermissionPage() {
   const [error, setError] = useState('')
-  useEffect(() => {
-    if (!id || (!audio && !video)) { setError('Open device access from a YipYip lesson.'); return }
-    const channel = new BroadcastChannel(`yipyip-media-${id}`)
-    let active = true
-    navigator.mediaDevices.getUserMedia({ audio, video }).then(stream => {
-      // This window only obtains consent. Never record or send media from here.
-      stream.getTracks().forEach(track => track.stop())
-      if (active) channel.postMessage({ id, status: 'granted' })
-    }).catch(err => {
-      if (active) {
-        setError(mediaAccessError(err, label))
-        channel.postMessage({ id, status: 'error', name: err.name, message: err.message })
-      }
-    })
-    return () => { active = false; channel.close() }
-  }, [])
+  useEffect(() => requestPermission({ id, audio, video, label }, { setError, getUserMedia: navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices) }), [])
   return <main>
     <div className="device-icon">{audio ? <FiMic aria-hidden="true" /> : <FiCamera aria-hidden="true" />}</div>
     <h1>{label} access</h1>
@@ -36,4 +39,6 @@ function PermissionPage() {
   </main>
 }
 
-createRoot(document.getElementById('root')).render(<PermissionPage />)
+// Guarded so this module can be imported (e.g. in tests) without a real #root element.
+const root = document.getElementById('root')
+if (root) createRoot(root).render(<PermissionPage />)

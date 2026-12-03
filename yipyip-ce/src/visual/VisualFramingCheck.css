@@ -1,0 +1,37 @@
+.visual-framing-backdrop { position: absolute; inset: 0; z-index: 450; display: flex; align-items: center; justify-content: center; padding: 44px 16px 22px; background: #466b958f; }
+.visual-framing-card { width: 100%; max-height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 12px; border: 2px solid #9abce5; border-radius: 24px; background: #fffdf5; color: #36598d; box-shadow: 0 5px 0 #7298c7; animation: visual-framing-enter 200ms ease-out both; }
+.visual-framing-back { display: inline-flex; align-items: center; gap: 4px; padding: 5px 4px; border: 0; background: transparent; color: #547298; font: inherit; font-size: 11px; font-weight: 700; }
+.visual-framing-card h2 { margin: 6px 0; font: 400 16px/1.3 'DynaPuff', system-ui, sans-serif; }
+.visual-framing-card > p { margin: 0 0 11px; font-size: 11px; line-height: 1.4; }
+.visual-framing-camera { position: relative; width: 100%; overflow: hidden; border: 2px solid #a3bfe0; border-radius: 18px; background: #dce8f5; transition: border-color 180ms ease, box-shadow 180ms ease; }
+.visual-framing-camera video { display: block; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
+.visual-framing-cutout { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.visual-framing-tint { fill: #233d7375; }
+.visual-framing-outline { fill: none; stroke: #fffdf5; stroke-width: .008; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: .025 .015; transition: stroke 180ms ease; }
+.visual-framing-camera.is-matched { border-color: #5aa484; box-shadow: 0 0 0 3px #9edabb55; }
+.visual-framing-camera.is-matched .visual-framing-outline { stroke: #85f2b3; stroke-dasharray: none; }
+.visual-framing-check { position: absolute; top: 11px; right: 11px; width: 42px; height: 42px; display: grid; place-items: center; border: 2px solid white; border-radius: 50%; color: white; background: #3d9e71; box-shadow: 0 3px 0 #277750; animation: visual-framing-check 240ms ease-out both; }
+.visual-framing-check svg { width: 27px; height: 27px; stroke-width: 3; }
+.visual-framing-camera-label { position: absolute; inset: auto 12px 10px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 5px; border-radius: 9px; background: #fffdf5ed; color: #36598d; font-size: 10px; }
+.visual-framing-card .visual-framing-status { margin: 10px 0 6px; min-height: 30px; font-size: 10px; }
+.visual-framing-status.is-matched { color: #307551; font-weight: 700; }
+.visual-framing-status[role='alert'] { color: #913b56; }
+.visual-framing-progress { height: 5px; overflow: hidden; border-radius: 99px; background: #e3ecf5; }
+.visual-framing-progress span { display: block; height: 100%; background: #68b38b; border-radius: inherit; transition: width 140ms linear; }
+.visual-framing-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 13px; }
+.visual-framing-actions button { width: 100%; display: flex; justify-content: center; align-items: center; gap: 6px; font-family: inherit; font-size: 11px; }
+.visual-framing-actions .panel-action { padding: 10px 8px; }
+.visual-framing-keep, .visual-framing-camera-retry { padding: 8px; border: 1.5px solid #b7cee7; border-radius: 13px; background: white; color: #42658f; font: inherit; font-size: 10px; }
+.visual-framing-camera-retry { display: flex; align-items: center; gap: 5px; margin-top: 9px; }
+.visual-framing-card button:disabled { opacity: .48; }
+@keyframes visual-framing-enter { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+@keyframes visual-framing-check { from { opacity: 0; scale: .7; } 70% { scale: 1.07; } to { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .visual-framing-card, .visual-framing-check { animation: none; }.visual-framing-camera, .visual-framing-outline, .visual-framing-progress span { transition: none; } }
+@media (forced-colors: active) { .visual-framing-card { background: Canvas; color: CanvasText; border-color: CanvasText; box-shadow: none; }.visual-framing-outline { stroke: Highlight; }.visual-framing-check { background: Highlight; color: HighlightText; } }
+
+/* One gentle green confirmation, followed by the smaller ready indicator. */
+.visual-framing-camera[data-phase='success']::after { content: ''; position: absolute; inset: 0; background: #70d7a15c; pointer-events: none; animation: visual-framing-confirm 200ms ease-out both; }
+.visual-framing-camera[data-phase='success'] .visual-framing-check { top: 50%; left: 50%; right: auto; width: 72px; height: 72px; margin: -36px 0 0 -36px; z-index: 1; }
+.visual-framing-camera[data-phase='success'] .visual-framing-check svg { width: 44px; height: 44px; }
+@keyframes visual-framing-confirm { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .visual-framing-camera[data-phase='success']::after { animation: none; } }

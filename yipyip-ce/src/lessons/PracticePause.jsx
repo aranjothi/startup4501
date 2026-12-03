@@ -17,13 +17,13 @@ export default function PracticePause({ feedback, onRetry, onHome, busy, error }
   return <div className="practice-pause-backdrop">
     <section className="practice-pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title" aria-describedby="pause-description" ref={dialog} onKeyDown={trap}>
       <span className="pause-icon" aria-hidden="true"><FiMessageCircle /><span>…</span></span>
-      <h2 id="pause-title">Left on Read</h2>
+      <h2 id="pause-title">Practice paused</h2>
       <p id="pause-description">{feedback?.improvement}</p>
-      <div className="pause-tip"><strong>A fresh approach</strong><p>{feedback?.suggestion}</p></div>
-      <p className="pause-reassurance">Just a practice moment. You can always try a new approach.</p>
+      <div className="pause-tip"><strong>Try this</strong><p>{feedback?.suggestion}</p></div>
+      <p className="pause-reassurance">A fresh start is always here for you.</p>
       {error && <p role="alert">{error}</p>}
       <button className="journey-primary" disabled={busy} onClick={onRetry}><FiRotateCcw aria-hidden="true" />{busy ? 'Starting…' : 'Try again'}</button>
-      <button className="pause-home" disabled={busy} onClick={onHome}><FiHome aria-hidden="true" />Return to home</button>
+      <button className="pause-home" disabled={busy} onClick={onHome}><FiHome aria-hidden="true" />Go home</button>
     </section>
   </div>
 }

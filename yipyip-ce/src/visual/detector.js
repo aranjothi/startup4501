@@ -1,8 +1,11 @@
 const cancelled = () => new DOMException('Visual tracking cancelled.', 'AbortError')
 
-export function loadVisualDetector({ signal, environment = globalThis, createWorker = () => new Worker(new URL('./vision.worker.js', import.meta.url)) } = {}) {
+export function loadVisualDetector({ signal, environment = globalThis, createWorker = url => new environment.Worker(url, { type: 'classic', name: 'yipyip-visual-tracking' }) } = {}) {
   if (signal?.aborted) return Promise.reject(cancelled())
-  const worker = createWorker()
+  // MediaPipe loads its WASM runtime with importScripts/ModuleFactory. Use the
+  // same bundled classic script in development and the built extension.
+  const asset = path => environment.chrome.runtime.getURL(`mediapipe/${path}`)
+  const worker = createWorker(asset('vision.worker.js'))
   let closed = false, ready = false, nextId = 0, pending = null
   let resolveReady, rejectReady
   const loading = new Promise((resolve, reject) => { resolveReady = resolve; rejectReady = reject })
@@ -46,8 +49,7 @@ export function loadVisualDetector({ signal, environment = globalThis, createWor
   worker.onerror = event => { event.preventDefault?.(); close(new Error('Visual tracking could not start. Please retry.')) }
   worker.onmessageerror = () => close(new Error('Visual tracking lost a frame. Please retry.'))
   signal?.addEventListener('abort', abort, { once: true })
-  const asset = path => environment.chrome.runtime.getURL(`mediapipe/${path}`)
-  try { worker.postMessage({ type: 'init', assets: { wasm: asset('wasm'), face: asset('face_landmarker.task'), hands: asset('hand_landmarker.task') } }) }
+  try { worker.postMessage({ type: 'init', assets: { wasm: asset('wasm'), face: asset('face_landmarker.task'), hands: asset('hand_landmarker.task'), pose: asset('pose_landmarker_lite.task') } }) }
   catch (error) { close(error) }
   return loading
 }

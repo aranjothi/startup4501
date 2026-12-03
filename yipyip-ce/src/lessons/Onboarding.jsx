@@ -30,14 +30,14 @@ export default function Onboarding({ profile, coins, onDone, onBack }) {
       <div className="survey-step" key={step}>
       {!step ? <>
         <h3 className="icon-heading"><FiTarget aria-hidden="true" />What would you like to work on?</h3>
-        <p className="panel-description">Choose the topics for your lesson feed.</p>
+        <p className="panel-description">Pick what you’d like to try.</p>
         <div className="topic-choices">{TOPICS.map(topic => <button key={topic.id} data-topic={topic.id} className={`topic-choice ${topics.includes(topic.id) ? 'selected' : ''}`} aria-pressed={topics.includes(topic.id)} onClick={() => toggle(topic.id)}><span className="topic-icon-badge"><TopicIcon topicId={topic.id} /></span><span><strong>{topic.title}</strong><small>{topic.description}</small></span><FiCheck className="choice-check" aria-hidden="true" /></button>)}</div>
         <button className="panel-action lesson-wide" disabled={!topics.length} onClick={() => setStep(1)}>Continue <FiArrowRight aria-hidden="true" /></button>
       </> : <>
-        <h3 className="icon-heading"><FiTrendingUp aria-hidden="true" />Make it your routine</h3>
+        <h3 className="icon-heading"><FiTrendingUp aria-hidden="true" />Find your rhythm</h3>
         <fieldset className="lesson-fieldset"><legend>How do conversations feel right now?</legend>{[['starting', 'I want more confidence'], ['building', 'I’m building my skills'], ['confident', 'I want more of a challenge']].map(([value, label]) => <label className="survey-radio" key={value}><input type="radio" name="confidence" value={value} checked={confidence === value} onChange={() => setConfidence(value)} />{label}</label>)}</fieldset>
         <fieldset className="lesson-fieldset"><legend>Daily lesson goal</legend><div className="lesson-segments">{[1, 2, 3].map(value => <button key={value} aria-pressed={dailyGoal === value} className={dailyGoal === value ? 'selected' : ''} onClick={() => setDailyGoal(value)}>{value} {value === 1 ? 'lesson' : 'lessons'}</button>)}</div></fieldset>
-        <button className="panel-action lesson-wide" disabled={busy} onClick={finish}><FiGrid aria-hidden="true" />{busy ? 'Saving…' : 'Build my feed'}</button>
+        <button className="panel-action lesson-wide" disabled={busy} onClick={finish}><FiGrid aria-hidden="true" />{busy ? 'Saving…' : 'Save preferences'}</button>
       </>}
       </div>
     </section>

@@ -1,12 +1,15 @@
-import { useId, useRef, useState } from 'react'
-import { FiChevronLeft, FiChevronRight, FiZap, FiCalendar, FiAward, FiVideo, FiTrash2 } from 'react-icons/fi'
+import { useEffect, useId, useRef, useState } from 'react'
+import { FiChevronLeft, FiChevronRight, FiZap, FiCalendar, FiAward, FiVideo, FiTrash2, FiFileText } from 'react-icons/fi'
 import PanelScreen from '../components/PanelScreen'
 import { getLesson, getTopic } from './catalog.js'
 import { localDayKey, monthDays, practiceStats } from './calendar.js'
 import { getScenario, formatTime } from '../practice/scenarios.js'
 import TopicIcon from './TopicIcon'
 import './Lessons.css'
-import { deleteAttempt } from './lessonStore.js'
+import { deleteAttempt, getAttempt } from './lessonStore.js'
+import LessonSummary from './LessonSummary'
+import { buildLessonSummary } from './summarizeLesson.js'
+import { lessonProgress } from './engagement.js'
 import DeleteConversationDialog from './DeleteConversationDialog'
 import WorkHistory from '../work/WorkHistory'
 
@@ -31,6 +34,23 @@ export default function HistoryScreen({ coins, completions = [], legacySessions 
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const [deletedIds, setDeletedIds] = useState([])
+  const [summaryId, setSummaryId] = useState(null)
+  const [recap, setRecap] = useState(null)
+  const [summaryError, setSummaryError] = useState('')
+  const [summaryRetry, setSummaryRetry] = useState(0)
+  useEffect(() => {
+    if (!summaryId) return
+    let cancelled = false
+    setRecap(null); setSummaryError('')
+    getAttempt(summaryId).then(attempt => {
+      if (cancelled) return
+      if (!attempt?.completedAt) throw new Error('This saved session could not be found.')
+      const lesson = getLesson(attempt.lessonId) ?? { title: 'Conversation lesson', requiredReplies: 3 }
+      setRecap({ id: summaryId, lesson, accepted: lessonProgress(attempt.messages, lesson.requiredReplies).engagedReplies,
+        data: { ...buildLessonSummary(attempt.messages), aiOverview: attempt.summaryOverview ?? null } })
+    }).catch(error => { if (!cancelled) setSummaryError(error.message || 'Could not open this summary. Try again.') })
+    return () => { cancelled = true }
+  }, [summaryId, summaryRetry])
   const visibleCompletions = completions.filter(item => !deletedIds.includes(item.id))
   const stats = practiceStats(visibleCompletions, today)
   const counts = new Map()
@@ -52,7 +72,12 @@ export default function HistoryScreen({ coins, completions = [], legacySessions 
     finally { setDeleting(false) }
   }
   const deleteTitle = getLesson(pendingDelete?.lessonId)?.title ?? 'Conversation lesson'
-  return <PanelScreen title="History" className="history-screen" coins={coins} onBack={onBack} backDisabled={deleting} overlay={pendingDelete && <DeleteConversationDialog title={deleteTitle} busy={deleting} error={deleteError} onCancel={cancelDelete} onConfirm={confirmDelete} />}>
+  if (summaryId) return <PanelScreen key={`summary-${summaryId}`} title="Summary" className="history-summary" coins={coins} onBack={() => setSummaryId(null)}>
+    {summaryError ? <><p role="alert">{summaryError}</p><button className="panel-action" onClick={() => setSummaryRetry(value => value + 1)}>Try again</button></> : recap?.id === summaryId
+      ? <LessonSummary lesson={recap.lesson} accepted={recap.accepted} requiredReplies={recap.lesson.requiredReplies} summary={recap.data} review onDone={() => setSummaryId(null)} />
+      : <p role="status">Opening your summary…</p>}
+  </PanelScreen>
+  return <PanelScreen key="history" title="History" className="history-screen" coins={coins} onBack={onBack} backDisabled={deleting} overlay={pendingDelete && <DeleteConversationDialog title={deleteTitle} busy={deleting} error={deleteError} onCancel={cancelDelete} onConfirm={confirmDelete} />}>
     <div className="history-tabs" role="tablist" aria-label="History categories">
       {['conversations', 'work'].map(value => <button key={value} type="button" role="tab" aria-selected={section === value}
         id={`${historyId}-${value}-tab`} aria-controls={`${historyId}-${value}-panel`} tabIndex={section === value ? 0 : -1}
@@ -73,7 +98,7 @@ export default function HistoryScreen({ coins, completions = [], legacySessions 
       </div>
     </section>
     <section className="panel-card daily-lessons"><h3 className="icon-heading" tabIndex={-1}><FiCalendar aria-hidden="true" />{selectedDate.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}</h3>
-      {!selectedLessons.length ? <p className="panel-description">No lessons completed.</p> : selectedLessons.map(attempt => {
+      {!selectedLessons.length ? <p className="panel-description">No lessons on this day. More practice is ahead!</p> : selectedLessons.map(attempt => {
         const lesson = getLesson(attempt.lessonId)
         const title = lesson?.title ?? 'Conversation lesson'
         const time = new Date(attempt.completedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
@@ -82,7 +107,10 @@ export default function HistoryScreen({ coins, completions = [], legacySessions 
             <button className="topic-icon-badge history-open-icon" aria-label={`Open ${title} at ${time}`} onClick={() => onAttempt(attempt.id)}><TopicIcon topicId={lesson?.topicId} /></button>
             <button className="history-trash" aria-label={`Delete ${title} at ${time}`} onClick={() => { setDeleteError(''); setPendingDelete(attempt) }}><FiTrash2 aria-hidden="true" /></button>
           </div>
-          <button className="history-conversation-link" onClick={() => onAttempt(attempt.id)}><span><strong>{title}</strong><small>{getTopic(lesson?.topicId)?.title} · {time}</small></span><FiChevronRight aria-hidden="true" /></button>
+          <div className="history-conversation-content">
+            <button className="history-conversation-link" onClick={() => onAttempt(attempt.id)}><span><strong>{title}</strong><small>{getTopic(lesson?.topicId)?.title} · {time}</small></span><FiChevronRight aria-hidden="true" /></button>
+            <button className="history-summary-link" aria-label={`View summary feedback for ${title} at ${time}`} onClick={() => setSummaryId(attempt.id)}><FiFileText aria-hidden="true" />Summary feedback</button>
+          </div>
         </article>
       })}
     </section>

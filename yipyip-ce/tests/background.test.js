@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createFakeIndexedDB } from './fakeIndexedDB.js'
 
+globalThis.indexedDB = createFakeIndexedDB()
 let listener
 const data = {
   userState: {
@@ -49,11 +51,26 @@ test('renaming a pet cannot modify its coins or level', async () => {
   assert.equal(data.userState.coins, 0)
   assert.equal(data.userState.pet.level, 4)
 })
+test('completing the tutorial persists without touching coins or pet progress', async () => {
+  const response = await send({ type: 'COMPLETE_TUTORIAL' })
+  assert.equal(response.payload.tutorialSeen, true)
+  assert.equal(data.userState.tutorialSeen, true)
+  assert.equal(data.userState.coins, 0)
+  assert.equal(data.userState.pet.xp, 80)
+})
 test('legacy free-form reward requests are no longer supported', async () => {
   const response = await send({ type: 'ADD_COINS', payload: { coins: 10000, xp: 10000 } })
   assert.equal(response.type, 'ERROR')
   assert.equal(data.userState.coins, 0)
   assert.equal(data.userState.pet.xp, 80)
+})
+test('starting the tutorial grants its one-time coins exactly once, even if requested twice', async () => {
+  const before = data.userState.coins
+  const results = await Promise.all([send({ type: 'START_TUTORIAL' }), send({ type: 'START_TUTORIAL' })])
+  assert.equal(data.userState.coins, before + 10)
+  assert.equal(results[0].payload.tutorialCoinsGranted, true)
+  await send({ type: 'START_TUTORIAL' })
+  assert.equal(data.userState.coins, before + 10)
 })
 test('cosmetic purchase messages ignore supplied prices and serialize duplicate buys', async () => {
   data.userState.coins = 40
@@ -146,4 +163,76 @@ test('Work Mode presence persists and doubled completion rewards are serialized 
   assert.equal(results.filter(result => !result.error).length, 1)
   assert.equal(data.userState.coins, before + 4)
   assert.equal(data.userState.work.history.at(-1).xp, 4)
+})
+
+test('setting a learning profile validates it before saving, without touching coins or pet progress', async () => {
+  const rejected = await send({ type: 'SET_LEARNING_PROFILE', payload: { topics: [], confidence: 'starting', dailyGoal: 1 } })
+  assert.equal(rejected.type, 'ERROR')
+  assert.equal(data.userState.learningProfile, undefined)
+  const accepted = await send({ type: 'SET_LEARNING_PROFILE', payload: { topics: ['everyday', 'everyday'], confidence: 'building', dailyGoal: 2 } })
+  assert.deepEqual(accepted.payload.learningProfile.topics, ['everyday'])
+  assert.equal(data.userState.learningProfile.confidence, 'building')
+})
+
+test('using a treat feeds the pet once and is refused with no treats or an already full pet', async () => {
+  const before = data.userState.treats
+  const fed = await send({ type: 'USE_TREAT' })
+  assert.equal(fed.type, 'USE_TREAT_SUCCESS')
+  assert.equal(data.userState.treats, before - 1)
+  data.userState.treats = 0
+  assert.match((await send({ type: 'USE_TREAT' })).error, /Pick up a treat/)
+  data.userState.treats = 5
+  data.userState.pet.hunger = 100
+  assert.match((await send({ type: 'USE_TREAT' })).error, /already well fed/)
+  assert.equal(data.userState.treats, 5)
+})
+
+test('completing a practice recording rewards it once and rejects a session that never qualified', async () => {
+  const { saveSession } = await import('../src/practice/sessionStore.js')
+  await saveSession({ id: 'practice-1', scenarioId: 'everyday', createdAt: Date.now(), duration: 30, blob: { size: 2000 } })
+  const before = data.userState.coins
+  const results = await Promise.all([send({ type: 'COMPLETE_PRACTICE', payload: { sessionId: 'practice-1' } }), send({ type: 'COMPLETE_PRACTICE', payload: { sessionId: 'practice-1' } })])
+  assert.equal(results.filter(result => result.type === 'PRACTICE_COMPLETED' && result.awarded).length, 1)
+  assert.equal(data.userState.coins, before + 10)
+  assert.equal((await send({ type: 'COMPLETE_PRACTICE', payload: { sessionId: 'missing' } })).type, 'ERROR')
+})
+
+test('completing a lesson attempt rewards it once and rejects one that never qualified', async () => {
+  const { saveAttempt } = await import('../src/lessons/lessonStore.js')
+  const engaged = id => ({ id, role: 'user', content: 'A real reply', validated: true, assessmentVersion: 2, engagement: { latest: 'engaged', previous: 'none' }, outcome: 'continue', feedback: { strength: 'Good.' } })
+  const attempt = await saveAttempt({ id: 'lesson-attempt-1', lessonId: 'everyday-1', startedAt: Date.now(), messages: [
+    { id: 'm1', role: 'assistant', content: 'Hey! How has your week been so far?' }, engaged('u1'),
+    { id: 'm2', role: 'assistant', content: 'And?' }, engaged('u2'),
+    { id: 'm3', role: 'assistant', content: 'More?' }, engaged('u3'),
+  ] }, true)
+  const before = data.userState.coins
+  const results = await Promise.all([send({ type: 'COMPLETE_LESSON', payload: { attemptId: attempt.id } }), send({ type: 'COMPLETE_LESSON', payload: { attemptId: attempt.id } })])
+  assert.equal(results.filter(result => result.type === 'LESSON_COMPLETED' && result.awarded).length, 1)
+  assert.equal(data.userState.coins, before + 10)
+  assert.equal((await send({ type: 'COMPLETE_LESSON', payload: { attemptId: 'missing' } })).type, 'ERROR')
+})
+
+test('a brand-new profile with no saved state starts from the default pet and decays hunger and mood over elapsed time', async () => {
+  delete data.userState
+  const response = await send({ type: 'GET_STATE' })
+  assert.equal(response.payload.pet.name, 'Pal')
+  assert.equal(response.payload.pet.level, 1)
+  assert.equal(response.payload.coins, 0)
+  data.userState.pet.lastDecayAt = Date.now() - 60000
+  data.userState.pet.hunger = 50
+  const decayed = await send({ type: 'GET_STATE' })
+  assert.ok(decayed.payload.pet.hunger < 50)
+})
+
+test('retired petting requests cannot grant mood or change earned progress', async () => {
+  data.userState.pet.mood = 40
+  data.userState.pet.lastDecayAt = Date.now()
+  const before = structuredClone(data.userState)
+  const result = await send({ type: 'PET_PET', payload: { mood: 100, coins: 1000, xp: 1000 } })
+  assert.equal(result.type, 'ERROR')
+  assert.match(result.error, /Unknown request/)
+  assert.ok(data.userState.pet.mood <= before.pet.mood)
+  assert.equal(data.userState.coins, before.coins)
+  assert.equal(data.userState.pet.xp, before.pet.xp)
+  assert.equal(data.userState.treats, before.treats)
 })

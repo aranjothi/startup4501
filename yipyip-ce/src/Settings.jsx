@@ -29,8 +29,8 @@ export default function Settings({ onClose, userState, onApply, onPreferences })
     <button className="panel-card preferences-button" onClick={onPreferences}><strong className="icon-heading"><FiSliders aria-hidden="true" />Lesson preferences</strong><span>Edit topics and daily goal →</span></button>
     <div className="panel-card settings-storage">
       <h3 className="icon-heading"><FiDatabase aria-hidden="true" />Your data</h3>
-      <p className="panel-description">Your lesson history, drafts, preferences, and pet progress are saved on this device. Messages and voice audio are sent for processing when you practice. Camera video stays on your device.</p>
-      <p className="panel-description">Your saved history powers your calendar and streaks. Removing the extension clears its locally saved data.</p>
+      <p className="panel-description">Progress and history are saved on this device. Messages, task descriptions, and voice audio are sent to our AI service. Camera video stays on this device.</p>
+      <p className="panel-description">Removing the extension deletes your saved data.</p>
     </div>
   </PanelScreen>
 }

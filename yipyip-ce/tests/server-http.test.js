@@ -3,6 +3,20 @@ import assert from 'node:assert/strict'
 import { createServer } from '../server/index.js'
 import { getLesson } from '../src/lessons/catalog.js'
 
+test('local web preview origins are accepted by default while other ports remain blocked', async () => {
+  const { server } = createServer({ allowedOrigins: [] })
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve) })
+  try {
+    const url = `http://127.0.0.1:${server.address().port}/api/turn`
+    for (const origin of ['http://localhost:4173', 'http://127.0.0.1:4173']) {
+      const response = await fetch(url, { method: 'OPTIONS', headers: { Origin: origin } })
+      assert.equal(response.status, 204)
+      assert.equal(response.headers.get('Access-Control-Allow-Origin'), origin)
+    }
+    assert.equal((await fetch(url, { method: 'OPTIONS', headers: { Origin: 'http://localhost:4174' } })).status, 403)
+  } finally { await new Promise(resolve => server.close(resolve)) }
+})
+
 test('shared server accepts lessons and voice without a connection code and rejects unsafe origins', async () => {
   const lesson = getLesson('everyday-1')
   const { server } = createServer({ allowedOrigins: [], generate: async ({ messages }) => ({ topicId: lesson.topicId, engagement: { latest: 'engaged', previous: 'none' }, reply: 'What did you enjoy about it?', feedback: { strength: 'You shared a detail.', improvement: 'Invite a reply.', suggestion: 'Ask about their week.', evidenceQuote: messages.at(-1).content } }), evaluate: async ({ candidate }) => ({ approved: true, errors: [], engagement: candidate.engagement }), transcription: async () => 'A spoken reply.' })
@@ -21,6 +35,34 @@ test('shared server accepts lessons and voice without a connection code and reje
     assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), headers.Origin)
     const audio = await fetch(`${base}/api/transcribe`, { method: 'POST', headers: { ...headers, 'Content-Type': 'audio/webm' }, body: new Uint8Array(200) })
     assert.equal((await audio.json()).text, 'A spoken reply.')
+  } finally { await new Promise(resolve => server.close(resolve)) }
+})
+
+test('lesson summary endpoint validates the completed transcript and runs the independent review before returning', async () => {
+  const lesson = getLesson('everyday-1')
+  const { server } = createServer({ allowedOrigins: [], summarize: async () => ({ overview: 'A short, grounded recap.', strength: 'Shared a specific detail.', improvement: 'Ask a follow-up question next time.' }), reviewSummary: async () => ({ approved: true, errors: [] }) })
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve) })
+  try {
+    const base = `http://127.0.0.1:${server.address().port}`
+    const headers = { Origin: `chrome-extension://${'a'.repeat(32)}`, 'Content-Type': 'application/json' }
+    const messages = [{ role: 'assistant', content: lesson.opening }, { role: 'user', content: 'I enjoyed cooking.' }, { role: 'assistant', content: 'What did you cook?' }]
+    const response = await fetch(`${base}/api/lesson-summary`, { method: 'POST', headers, body: JSON.stringify({ lessonId: lesson.id, messages }) })
+    assert.equal(response.status, 200)
+    const body = await response.json()
+    assert.equal(body.validation.approved, true)
+    assert.equal(body.overview, 'A short, grounded recap.')
+  } finally { await new Promise(resolve => server.close(resolve)) }
+})
+
+test('an unknown path is reported as not found rather than falling through silently', async () => {
+  const { server } = createServer({ allowedOrigins: [] })
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve) })
+  try {
+    const base = `http://127.0.0.1:${server.address().port}`
+    const headers = { Origin: `chrome-extension://${'a'.repeat(32)}`, 'Content-Type': 'application/json' }
+    const response = await fetch(`${base}/api/does-not-exist`, { method: 'POST', headers, body: '{}' })
+    assert.equal(response.status, 404)
+    assert.equal((await response.json()).error, 'Not found.')
   } finally { await new Promise(resolve => server.close(resolve)) }
 })
 

@@ -1,0 +1,7 @@
+{
+  "mode": "built-in image_gen",
+  "reference": "yipyip-ce/src/assets/pet/joyous.png",
+  "output": "output/imagegen/yipyip-practice-mascot.png",
+  "transparent_background": true,
+  "prompt": "Use case: illustration-story. Asset type: one transparent-background mascot sticker illustration to place as a separate graphic inside an otherwise editable Canva presentation poster for YipYip, a student conversation-practice app. Use the attached dog as the character identity and art style reference: warm cream/golden puppy, floppy brown ears, brown side patch, royal-blue collar, round gold tag, friendly expressive eyes, cohesive polished 2D mobile-game/cartoon shading. Create a new pose: the puppy enthusiastically holding a small blue microphone in one paw, with two simple rounded sky-blue speech bubbles floating just behind its shoulder and three small warm yellow sparkles. This is a small mascot sticker, not a poster or layout. Keep the full dog and props in frame with transparent space around the silhouette, clean soft edges and lively friendly proportions. Palette adjacent to the app: #357bd8 blue, #1e3a70 navy, #e7f2ff pale blue, white, #fbd1e2 pink sparingly, warm cream/brown dog fur and gold accents. No text, lettering, numbers, QR code, watermark, rectangular background, or poster composition."
+}
