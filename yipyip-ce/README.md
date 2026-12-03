@@ -36,7 +36,7 @@ The home screen keeps the original layout inside the padded phone frame: profile
 
 Shared motion adds quick hover/press feedback, smooth focus and selection changes, screen transitions, expanding details, and progress updates. All motion stays inside the phone and respects reduced-motion preferences; draggable food stays stationary until dragged.
 
-In the web version, the complete phone frame scales down to fit the available portrait viewport, with an outer gutter and device safe-area padding. Browser viewport changes update the fit; the black outline and notch keep their original proportions. Landscape allows vertical scrolling rather than shrinking the app to an unreadable size. Lesson messages and other long panels still scroll inside the phone. Mobile layout automation checks common portrait sizes from 320 × 568 through 430 × 932; physical iOS/Android browser checks remain necessary.
+The web version uses the same fixed 360 × 679 phone frame on phones and desktop. The frame is centered when space permits; smaller viewports can scroll to reach its edges. There is no automatic viewport scaling or mobile-only text-size override. Lesson messages and other long panels still scroll inside the phone.
 
 Pal keeps the original mood-based poses, gentle idle sway, and equipped 2D accessories. Rubbing or clicking the dog has no effect on mood. The larger bowl sits directly on the floor, and Dress up remains a large sticker button. Reduced-motion settings disable the idle sway.
 
