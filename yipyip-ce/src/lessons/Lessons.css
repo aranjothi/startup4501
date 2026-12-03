@@ -184,6 +184,8 @@
 .history-conversation-link { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; align-self: stretch; color: inherit; border: none; background: none; text-align: left; }
 .history-conversation-link > span { flex: 1; min-width: 0; }
 .history-conversation-link > svg { flex-shrink: 0; }
+.history-conversation-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.history-summary-link { display: inline-flex; align-items: center; align-self: flex-start; gap: 4px; padding: 5px 8px; border: 1px solid #bad5f4; border-radius: 10px; background: #e7f2ff; color: #2356a8; font: inherit; font-size: 10px; cursor: pointer; }
 .history-delete-backdrop { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 44px 23px 28px; background: #142d5870; }
 .history-delete-dialog { width: 100%; max-height: 100%; overflow-y: auto; border: 2px solid #bad5f4; border-radius: 20px; padding: 19px 15px; background: #fff; color: #1e3a70; text-align: center; box-shadow: 0 12px 32px #142d5833; }
 .history-delete-icon { display: inline-grid; place-items: center; width: 38px; height: 38px; background: #fff0f3; border-radius: 12px; color: #a33950; font-size: 20px; }
@@ -263,5 +265,8 @@
 .visual-reply-feedback { align-self: stretch; margin-top: 7px; padding: 10px 12px; border: 1.5px solid #9ec7ec; border-radius: 12px; background: #eaf5ff; color: #284d76; font-size: 11px; line-height: 1.5; }
 .visual-reply-feedback h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 5px; font-size: 11px; }
 .visual-reply-feedback p { margin: 0; }
+.visual-reply-skipped { margin-top: 7px; padding: 8px 10px; border: 1.5px solid #d3c496; border-radius: 12px; background: #fff8df; color: #6b5b35; font-size: 10px; line-height: 1.4; }
+.visual-reply-skipped h4 { display: flex; align-items: center; gap: 5px; margin: 0 0 4px; font-size: 10px; }
+.visual-reply-skipped p { margin: 0; }
 .visual-reply-feedback ul { padding-left: 16px; margin: 5px 0 0; }
 .visual-reply-feedback .visual-feedback-tip { margin-top: 6px; }

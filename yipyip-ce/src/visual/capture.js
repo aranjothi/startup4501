@@ -2,7 +2,7 @@ import { requestMedia, mediaAccessError } from '../media/access.js'
 import { loadVisualDetector } from './detector.js'
 
 // Owns the optional preview. Raw observations are transient and local only.
-export function startVisualCapture({ onState, onSample = () => {}, onPreview = () => {}, environment = globalThis, getMedia = requestMedia, loadDetector = loadVisualDetector }) {
+export function startVisualCapture({ onState, onSample = () => {}, onPreview = () => {}, onObservation = () => {}, onGap = () => {}, environment = globalThis, getMedia = requestMedia, loadDetector = loadVisualDetector }) {
   const { document, performance } = environment
   const controller = new AbortController()
   const video = document.createElement('video')
@@ -20,20 +20,22 @@ export function startVisualCapture({ onState, onSample = () => {}, onPreview = (
     if (preview) preview.srcObject = null
     detector?.close(); detector = null
   }
-  function fail(error) { if (disposed) return; emit('error', { error: mediaAccessError(error, 'Camera') }); disposed = true; epoch++; release() }
+  function gap(reason, immediate = false) { onGap({ reason, timestamp: performance.now(), immediate }) }
+  function fail(error) { if (disposed) return; gap('Camera tracking stopped during that reply.', true); emit('error', { error: mediaAccessError(error, 'Camera') }); disposed = true; epoch++; release() }
   function visibility() {
     epoch++; lastFrame = video.currentTime; lastFrameAt = performance.now()
     emit(document.visibilityState === 'hidden' ? 'paused' : 'framing')
+    gap('Camera tracking paused. Return to the lesson.', true)
     onPreview(null)
   }
   async function sample() {
     if (disposed) return
     const track = stream?.getVideoTracks()[0]
     if (!track || track.readyState !== 'live') { fail(new Error('Camera disconnected. Reconnect it and retry.')); return }
-    if (document.visibilityState === 'hidden') { emit('paused'); onPreview(null); return }
+    if (document.visibilityState === 'hidden') { emit('paused'); gap('Camera tracking paused. Return to the lesson.', true); onPreview(null); return }
     const now = performance.now()
     if (track.muted || video.readyState < 2 || video.currentTime === lastFrame) {
-      if (track.muted || now - lastFrameAt > 1000) { epoch++; emit('framing'); onPreview(null) }
+      if (track.muted || now - lastFrameAt > 1000) { epoch++; if (track.muted) lastFrame = video.currentTime; emit('framing'); gap(track.muted ? 'Camera paused. Check your camera.' : 'Camera frames stopped updating.', !track.muted); onPreview(null) }
       return
     }
     if (inFlight) return
@@ -43,10 +45,11 @@ export function startVisualCapture({ onState, onSample = () => {}, onPreview = (
     try {
       const observation = await detector.detect(video, now)
       if (disposed || epoch !== currentEpoch) return
-      if (performance.now() - now > 1000 || track.muted || document.visibilityState === 'hidden') { emit('framing'); onPreview(null); return }
+      if (performance.now() - now > 1000 || track.muted || document.visibilityState === 'hidden') { emit('framing'); gap('Camera tracking paused during that reply.', true); onPreview(null); return }
       const faceVisible = observation.faceLandmarks?.length > 0
       emit(faceVisible ? 'tracking' : 'framing', { faceVisible, handsVisible: observation.handLandmarks?.length ?? 0 })
       onPreview(observation)
+      onObservation({ timestamp: now, ...observation })
       if (recording) onSample({ timestamp: now, ...observation })
     } catch (error) { if (!disposed) fail(error) }
     finally { inFlight = false }

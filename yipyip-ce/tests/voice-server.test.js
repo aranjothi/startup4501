@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { EventEmitter, once } from 'node:events'
 import WebSocket from 'ws'
 import { createServer } from '../server/index.js'
+import { openTranscription } from '../server/voice.js'
 
 test('live voice relays audio and validated transcript events without returning provider credentials', async () => {
   const upstream = new EventEmitter(), sent = []
@@ -44,4 +45,17 @@ test('voice upgrade rejects unrelated sites before opening an upstream connectio
     const error = await new Promise(resolve => socket.on('error', resolve))
     assert.match(error.message, /403/); assert.equal(connections, 0)
   } finally { socket.terminate(); await new Promise(resolve => server.close(resolve)) }
+})
+
+test('openTranscription requires a configured key and authorizes the realtime socket with it', () => {
+  const originalKey = process.env.OPENAI_API_KEY
+  delete process.env.OPENAI_API_KEY
+  assert.throws(() => openTranscription(), /AI_NOT_CONFIGURED/)
+  process.env.OPENAI_API_KEY = 'test-key'
+  const socket = openTranscription()
+  socket.on('error', () => {}) // expected: terminating mid-handshake below
+  try { assert.ok(socket instanceof WebSocket) } finally {
+    socket.terminate()
+    if (originalKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = originalKey
+  }
 })

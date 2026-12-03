@@ -108,6 +108,15 @@ async function handle(message) {
       state.pet.name = String(message.payload?.name ?? '').trim().slice(0, 24) || 'Pal'
       await saveState(state)
       return { type: 'STATE', payload: state }
+    case 'COMPLETE_TUTORIAL':
+      state.tutorialSeen = true
+      await saveState(state)
+      return { type: 'STATE', payload: state }
+    case 'START_TUTORIAL':
+      // One-time starter coins so the guided tour's Shop step is affordable; never re-granted.
+      if (!state.tutorialCoinsGranted) { state.coins += 10; state.tutorialCoinsGranted = true }
+      await saveState(state)
+      return { type: 'STATE', payload: state }
     default:
       return { type: 'ERROR', error: 'Unknown request.' }
   }

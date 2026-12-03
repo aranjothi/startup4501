@@ -1,0 +1,5 @@
+/* Delivery advice uses the same paragraphs and headings as conversation tips. */
+.reply-feedback .feedback-content .feedback-capture-note { color: #58718e; font-size: 10px; }
+@media (forced-colors: active) {
+  .reply-feedback .feedback-content .feedback-capture-note { color: CanvasText; }
+}

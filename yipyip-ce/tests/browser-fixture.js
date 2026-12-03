@@ -1,4 +1,5 @@
-// Local UI test harness only: synthetic media and Chrome APIs, never shipped.
+// Browser-only Chrome shim. Vite preview uses real AI/media unless ?mock=1;
+// the static test harness keeps deterministic AI and synthetic media. Never shipped.
 import { WORK_ACTIONS, workAction } from '../src/work/model.js'
 import { getSession } from '../src/practice/sessionStore.js'
 import { rewardSession } from '../src/practice/rewards.js'
@@ -12,6 +13,7 @@ const rewardFixture = new URLSearchParams(window.location.search).has('rewards')
 const cosmeticFixture = new URLSearchParams(window.location.search).get('cosmetics')
 const stateKey = rewardFixture ? 'yipyip-rewards-test-state' : workFixture ? 'yipyip-work-test-state' : cosmeticFixture ? `yipyip-cosmetics-test-${cosmeticFixture}` : 'yipyip-lessons-test-state'
 const listeners = new Set()
+let messageQueue = Promise.resolve()
 const read = () => JSON.parse(localStorage.getItem(stateKey) || 'null') ?? {
   id: 'browser-test', coins: cosmeticFixture === 'unlocked' ? 100 : 0, treats: 0, rewardedSessionIds: [],
   ...((cosmeticFixture || workFixture) ? { learningProfile: { topics: ['everyday'], confidence: 'starting', dailyGoal: 1 } } : {}),
@@ -29,52 +31,67 @@ window.addEventListener('storage', event => {
 window.chrome = {
   runtime: {
     getURL: path => new URL(path, `${location.origin}/`).href,
-    sendMessage: async message => {
-      let state = read()
-      if (message.type === 'GET_WORK' || WORK_ACTIONS.includes(message.type)) {
-        try {
-          state.work ??= { tasks: [], active: null }
-          state = message.type === 'GET_WORK' ? state : workAction(state, message)
-          write(state)
-          return { payload: state }
-        } catch (error) { return { error: error.message } }
-      }
-      if (message.type === 'COMPLETE_PRACTICE') {
-        const result = rewardSession(state, await getSession(message.payload.sessionId))
-        state = result.state
-        write(state)
-        return { payload: state, awarded: result.awarded }
-      }
-      if (message.type === 'SET_LEARNING_PROFILE') {
-        if (!validateProfile(message.payload)) return { error: 'Choose a topic and daily goal.' }
-        state.learningProfile = message.payload; write(state); return { payload: state }
-      }
-      if (message.type === 'COMPLETE_LESSON') {
-        const result = rewardLesson(state, await getAttempt(message.payload.attemptId))
-        write(result.state); return { payload: result.state, awarded: result.awarded }
-      }
-      if (['BUY_COSMETIC', 'EQUIP_COSMETIC'].includes(message.type)) {
-        try {
-          state = message.type === 'BUY_COSMETIC' ? buyCosmetic(state, message.payload.id) : equipCosmetic(state, message.payload)
+    sendMessage: message => {
+      const result = messageQueue.then(async () => {
+        let state = read()
+        if (message.type === 'START_TUTORIAL') {
+          if (!state.tutorialCoinsGranted) { state.coins += 10; state.tutorialCoinsGranted = true }
           write(state); return { payload: state }
-        } catch (error) { return { error: error.message } }
-      }
-      if (message.type === 'BUY_TREAT') {
-        if (state.coins < 10) return { error: 'Not enough coins.' }
-        state.coins -= 10; state.treats += 1; write(state)
-        return { type: 'BUY_TREAT_SUCCESS', payload: state }
-      }
-      if (message.type === 'USE_TREAT') {
-        if (!state.treats) return { error: 'Pick up a treat first.' }
-        state.treats -= 1; state.pet.hunger = Math.min(100, state.pet.hunger + 10); write(state)
+        }
+        if (message.type === 'COMPLETE_TUTORIAL') {
+          state.tutorialSeen = true; write(state); return { payload: state }
+        }
+        if (message.type === 'GET_WORK' || WORK_ACTIONS.includes(message.type)) {
+          try {
+            state.work ??= { tasks: [], active: null }
+            state = message.type === 'GET_WORK' ? state : workAction(state, message)
+            write(state)
+            return { payload: state }
+          } catch (error) { return { error: error.message } }
+        }
+        if (message.type === 'COMPLETE_PRACTICE') {
+          const result = rewardSession(state, await getSession(message.payload.sessionId))
+          state = result.state
+          write(state)
+          return { payload: state, awarded: result.awarded }
+        }
+        if (message.type === 'SET_LEARNING_PROFILE') {
+          if (!validateProfile(message.payload)) return { error: 'Choose a topic and daily goal.' }
+          state.learningProfile = message.payload; write(state); return { payload: state }
+        }
+        if (message.type === 'COMPLETE_LESSON') {
+          const result = rewardLesson(state, await getAttempt(message.payload.attemptId))
+          write(result.state); return { payload: result.state, awarded: result.awarded }
+        }
+        if (['BUY_COSMETIC', 'EQUIP_COSMETIC'].includes(message.type)) {
+          try {
+            state = message.type === 'BUY_COSMETIC' ? buyCosmetic(state, message.payload.id) : equipCosmetic(state, message.payload)
+            write(state); return { payload: state }
+          } catch (error) { return { error: error.message } }
+        }
+        if (message.type === 'BUY_TREAT') {
+          if (state.coins < 10) return { error: 'Not enough coins.' }
+          state.coins -= 10; state.treats += 1; write(state)
+          return { type: 'BUY_TREAT_SUCCESS', payload: state }
+        }
+        if (message.type === 'USE_TREAT') {
+          if (!state.treats) return { error: 'Pick up a treat first.' }
+          if (state.pet.hunger >= 99.99) return { error: `${state.pet.name} is already well fed!` }
+          state.treats -= 1; state.pet.hunger = Math.min(100, state.pet.hunger + 10); write(state)
+          return { payload: state }
+        }
+        if (message.type === 'RENAME_PET') { state.pet.name = String(message.payload?.name ?? '').trim().slice(0, 24) || 'Pal'; write(state) }
         return { payload: state }
-      }
-      if (message.type === 'RENAME_PET') { state.pet.name = message.payload.name; write(state) }
-      return { payload: state }
+      })
+      messageQueue = result.catch(() => {})
+      return result.catch(error => ({ error: error.message }))
     },
   },
   storage: { local: { get: async key => ({ [key]: JSON.parse(localStorage.getItem(`yipyip-test-${key}`) || 'null') }), set: async values => { for (const [key, value] of Object.entries(values)) localStorage.setItem(`yipyip-test-${key}`, JSON.stringify(value)) } }, onChanged: { addListener: fn => listeners.add(fn), removeListener: fn => listeners.delete(fn) } },
 }
+const params = new URLSearchParams(window.location.search)
+const livePreview = typeof __YIPYIP_LIVE_PREVIEW__ !== 'undefined' && __YIPYIP_LIVE_PREVIEW__ && params.get('mock') !== '1'
+if (!livePreview) {
 const originalFetch = window.fetch.bind(window)
 window.fetch = async (url, options) => {
   if (String(url) === 'http://127.0.0.1:8787/api/task-plan') {
@@ -101,7 +118,6 @@ window.fetch = async (url, options) => {
   if (String(url) === 'http://127.0.0.1:8787/api/transcribe') return new Response(JSON.stringify({ text: params.has('fillers') ? 'Um, I, uh, enjoy cooking, um, with my friends.' : 'I have been enjoying cooking lately. What about you?' }), { status: 200 })
   return originalFetch(url, options)
 }
-const params = new URLSearchParams(window.location.search)
 {
   // No physical camera/microphone is accessed. A canvas and silent oscillator
   // exercise the real MediaRecorder, Blob, playback, and IndexedDB paths.
@@ -151,10 +167,13 @@ window.WebSocket = class extends EventTarget {
     const event = JSON.parse(raw)
     if (event.type === 'append') {
       this.frames++
+      if (this.frames === 1) window.dispatchEvent(new Event('yipyip-test-voice-start'))
       if (this.frames === 5) this.emit({ type: 'transcript', text: params.has('fillers') ? 'Um, I, uh, enjoy' : 'I have been enjoying' })
       if (this.frames === 12) this.emit({ type: 'transcript', text: params.has('fillers') ? 'Um, I, uh, enjoy cooking, um, with my friends.' : 'I have been enjoying cooking lately. What about you?' })
     }
     if (event.type === 'commit') this.timers.push(setTimeout(() => this.emit({ type: 'complete', text: params.has('fillers') ? 'Um, I, uh, enjoy cooking, um, with my friends.' : 'I have been enjoying cooking lately. What about you?' }), 100))
   }
   close() { this.readyState = 3; this.timers.forEach(clearTimeout); this.onclose?.() }
+}
+
 }

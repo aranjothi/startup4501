@@ -1,23 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { build } from 'esbuild'
-import { mkdtemp, writeFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join, dirname } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-
-const root = dirname(dirname(fileURLToPath(import.meta.url)))
-let render
-// Compile the actual JSX and render it with React; no source-text assertions.
-test.before(async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'yipyip-work-test-'))
-  try {
-    const result = await build({ stdin: { contents: `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import { WorkView } from './src/work/WorkScreen.jsx'; export const render = props => renderToStaticMarkup(React.createElement(WorkView, props));`, resolveDir: root, loader: 'jsx' }, bundle: true, jsx: 'automatic', platform: 'node', format: 'cjs', write: false, loader: { '.css': 'empty' }, plugins: [{ name: 'test-images', setup(build) { build.onLoad({ filter: /\.png$/ }, () => ({ contents: "export default 'test-image.png'" })) } }], logLevel: 'silent' })
-    const path = join(dir, 'render.cjs')
-    await writeFile(path, result.outputFiles[0].contents)
-    render = (await import(pathToFileURL(path).href)).default.render
-  } finally { await rm(dir, { recursive: true, force: true }) }
-})
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { WorkView } from '../src/work/WorkScreen.jsx'
+const render = props => renderToStaticMarkup(React.createElement(WorkView, props))
 const pet = { name: 'Pal', mood: 85 }
 const props = extra => ({ userState: { coins: 10, pet, work: { tasks: [], active: null } }, now: 61000, ...extra })
 
@@ -71,7 +57,7 @@ test('paused work offers resume; expiry asks for completion rather than auto-pay
   assert.match(paused, /01:00/)
   userState.work.active.elapsedSeconds = 120
   const expired = render(props({ userState }))
-  assert.match(expired, /Time’s up/)
+  assert.match(expired, /Time well spent!/)
   assert.match(expired, /Add 5 minutes/)
   assert.match(expired, />Finish<\/button>/)
 })

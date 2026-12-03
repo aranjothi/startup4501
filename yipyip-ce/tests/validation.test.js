@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateRequest, validateTurn, generateValidatedTurn } from '../server/validation.js'
+import { validateRequest, validateTurn, generateValidatedTurn, validateSummaryRequest, validateSummary, generateValidatedSummary } from '../server/validation.js'
 import { getLesson } from '../src/lessons/catalog.js'
 const lesson = getLesson('everyday-1')
 const messages = [{ role: 'assistant', content: lesson.opening }, { role: 'user', content: 'My week was busy, but I enjoyed cooking.' }]
@@ -36,4 +36,66 @@ test('semantic topic failures retry and never expose rejected drafts', async () 
   let calls = 0
   await assert.rejects(generateValidatedTurn({ lesson, messages, generate: async () => { calls++; return candidate() }, evaluate: async ({ candidate }) => ({ approved: false, errors: ['OFF_TOPIC'], engagement: candidate.engagement }) }), /VALIDATION_FAILED/)
   assert.equal(calls, 3)
+})
+test('an AI-service outage is surfaced immediately instead of being retried as a correctable error', async () => {
+  let calls = 0
+  await assert.rejects(generateValidatedTurn({ lesson, messages, generate: async () => { calls++; throw new Error('AI_UNAVAILABLE') }, evaluate: async () => ({}) }), /AI_UNAVAILABLE/)
+  assert.equal(calls, 1)
+})
+const completedMessages = [...messages, { role: 'assistant', content: 'What did you cook?' }]
+const summaryCandidate = () => ({ overview: 'The user talked about cooking during a busy week.', strength: 'They shared a specific detail about cooking.', improvement: 'Invite a follow-up question next time.' })
+test('conversation replies and feedback enforce concise length limits', () => {
+  const value = candidate()
+  value.reply = 'x'.repeat(320)
+  for (const field of ['strength', 'improvement', 'suggestion']) value.feedback[field] = 'x'.repeat(160)
+  assert.deepEqual(validateTurn(value, lesson, messages[1].content), [])
+  value.reply += 'x'
+  for (const field of ['strength', 'improvement', 'suggestion']) value.feedback[field] += 'x'
+  const errors = validateTurn(value, lesson, messages[1].content)
+  for (const field of ['reply', 'strength', 'improvement', 'suggestion']) assert.ok(errors.includes(`INVALID_${field.toUpperCase()}`))
+  value.feedback.evidenceQuote = 'x'.repeat(121)
+  assert.ok(validateTurn(value, lesson, 'x'.repeat(121)).includes('INVALID_EVIDENCEQUOTE'))
+})
+test('each lesson summary point is limited to 200 characters', () => {
+  const value = Object.fromEntries(['overview', 'strength', 'improvement'].map(field => [field, 'x'.repeat(200)]))
+  assert.deepEqual(validateSummary(value), [])
+  for (const field of Object.keys(value)) value[field] += 'x'
+  assert.deepEqual(validateSummary(value), ['INVALID_OVERVIEW', 'INVALID_STRENGTH', 'INVALID_IMPROVEMENT'])
+})
+test('overlong AI text is rewritten through validation before independent review', async () => {
+  const seen = []
+  let reviews = 0
+  const result = await generateValidatedTurn({ lesson, messages,
+    generate: async ({ errors }) => { seen.push(errors); const value = candidate(); if (seen.length === 1) value.feedback.suggestion = 'x'.repeat(161); return value },
+    evaluate: async ({ candidate }) => { reviews++; return { approved: true, errors: [], engagement: candidate.engagement } },
+  })
+  assert.equal(result.validation.attempts, 2)
+  assert.ok(seen[1].includes('INVALID_SUGGESTION'))
+  assert.equal(reviews, 1)
+})
+test('a completed transcript ending on the partner’s reply is accepted for the lesson summary, unlike the mid-conversation request', () => {
+  assert.equal(validateSummaryRequest({ lessonId: lesson.id, messages: completedMessages }).lesson.id, lesson.id)
+  assert.throws(() => validateRequest({ lessonId: lesson.id, messages: completedMessages }))
+  assert.throws(() => validateSummaryRequest({ lessonId: 'missing', messages: completedMessages }))
+})
+test('lesson summary candidates are rejected for unsupported visual claims or missing fields', () => {
+  assert.deepEqual(validateSummary(summaryCandidate()), [])
+  const bad = summaryCandidate(); bad.strength = 'Your posture and eye contact were confident.'
+  assert.ok(validateSummary(bad).includes('UNSUPPORTED_VISUAL_CLAIM'))
+  assert.ok(validateSummary({ overview: '', strength: 'x', improvement: 'y' }).includes('INVALID_OVERVIEW'))
+})
+test('the lesson summary is independently reviewed with the same retry-and-correct loop as a turn', async () => {
+  const seen = []
+  const result = await generateValidatedSummary({ lesson, messages: completedMessages,
+    generate: async ({ errors }) => { seen.push(errors); const value = summaryCandidate(); if (seen.length === 1) value.strength = 'Your posture was confident.'; return value },
+    evaluate: async () => ({ approved: true, errors: [] }),
+  })
+  assert.equal(result.validation.attempts, 2)
+  assert.ok(seen[1].includes('UNSUPPORTED_VISUAL_CLAIM'))
+  await assert.rejects(generateValidatedSummary({ lesson, messages: completedMessages, generate: async () => summaryCandidate(), evaluate: async () => ({ approved: false, errors: ['GENERIC'] }) }), /VALIDATION_FAILED/)
+})
+test('an AI-service outage during the summary review is surfaced immediately rather than retried', async () => {
+  let calls = 0
+  await assert.rejects(generateValidatedSummary({ lesson, messages: completedMessages, generate: async () => summaryCandidate(), evaluate: async () => { calls++; throw new Error('AI_NOT_CONFIGURED') } }), /AI_NOT_CONFIGURED/)
+  assert.equal(calls, 1)
 })

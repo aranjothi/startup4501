@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import PhoneViewport from './components/PhoneViewport'
 import { FiCalendar, FiCheckSquare } from 'react-icons/fi'
 import './App.css'
 import './practice/Practice.css'
@@ -8,11 +10,13 @@ import RewardNotification from './rewards/RewardNotification'
 import { presentCompletion } from './rewards/completion.js'
 import Shop from './Shop'
 import Customize from './pet/Customize'
-import PetAppearance, { getPetImage as getMoodImage } from './pet/PetAppearance'
+import HomeScene from './home/HomeScene'
+import { getPetImage as getMoodImage } from './pet/PetAppearance'
 import { equippedCosmetics } from './pet/cosmetics.js'
 import PracticeRoom from './practice/PracticeRoom'
 import Onboarding from './lessons/Onboarding'
 import Welcome from './lessons/Welcome'
+import GuidedTour, { TOUR_STEPS } from './tutorial/GuidedTour'
 import LessonFeed from './lessons/LessonFeed'
 import ChatLesson from './lessons/ChatLesson'
 import HistoryScreen from './lessons/HistoryScreen'
@@ -23,47 +27,31 @@ import RecommendedLesson from './lessons/RecommendedLesson'
 import './lessons/Lessons.css'
 import coinImg from './assets/ui/coin.png'
 import treatImg from './assets/ui/treat.png'
-import emptyBowl from './assets/ui/empty_bowl.png'
-import fewBowl from './assets/ui/few_bowl.png'
-import fullBowl from './assets/ui/full_bowl.png'
 import phoneImg from './assets/ui/phone_test.png'
 import { listSessions } from './practice/sessionStore.js'
-
-function getTreatBowl(treats) {
-  if (treats === 0) return emptyBowl
-  if (treats <= 5) return fewBowl
-  return fullBowl
-}
-
-function getRockClass(mood) {
-  if (mood > 67) return 'rock-full'
-  if (mood > 50) return 'rock-high'
-  if (mood > 33) return 'rock-medium'
-  if (mood > 17) return 'rock-low'
-  return ''
-}
-
+import './theme/Playful.css'
+import './theme/Motion.css'
 
 function getXPMessage(xp, max) {
   const pct = (xp / max) * 100
   if (pct >= 75) return 'Almost there!'
-  if (pct >= 50) return 'Keep doing great!'
+  if (pct >= 50) return 'Look at that progress!'
   if (pct >= 25) return 'Good start!'
-  return 'Time to get going!'
+  return 'Let’s make a start!'
 }
 
 function getHungerMessage(hunger) {
   if (hunger >= 75) return 'Well fed!'
-  if (hunger >= 50) return 'A little hungry'
-  if (hunger >= 25) return 'Pretty hungry...'
-  return 'Starving!'
+  if (hunger >= 50) return 'Ready for a snack'
+  if (hunger >= 25) return 'Time for a treat'
+  return 'Needs a good meal'
 }
 
 function getMoodMessage(mood) {
   if (mood >= 75) return 'Very happy!'
   if (mood >= 50) return 'Feeling okay'
-  if (mood >= 25) return 'A bit down...'
-  return 'Really unhappy...'
+  if (mood >= 25) return 'Could use some company'
+  return 'Needs a little care'
 }
 
 function StarIcon() {
@@ -92,7 +80,7 @@ function SmileyIcon() {
 
 function StatRow({ iconEl, iconClass, label, subtitle, value, max, barClass }) {
   return (
-    <div className="stat-row">
+    <div className="stat-row" title={subtitle} aria-label={`${label}: ${value} of ${max}. ${subtitle}`}>
       <div className={`stat-icon-circle ${iconClass}`}>{iconEl}</div>
       <div className="stat-body">
         <div className="stat-top">
@@ -116,13 +104,6 @@ function formatNum(n) {
   return String(n)
 }
 
-function treatFontSize(coins) {
-  const len = formatNum(coins).length
-  if (len >= 5) return '10px'
-  if (len >= 4) return '11.5px'
-  return '13px'
-}
-
 function levelFontSize(level) {
   const len = `Lvl ${formatNum(level)}`.length
   if (len >= 9) return '7px'
@@ -143,8 +124,11 @@ export default function App() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [rewardNotification, setRewardNotification] = useState(null)
+  const [showTutorial, setShowTutorial] = useState(false)
+  const [tutorialStep, setTutorialStep] = useState(0)
   const completedNotices = useRef(new Set())
   const dismissRewardNotification = useCallback(() => setRewardNotification(null), [])
+  const advanceTutorial = useCallback(() => setTutorialStep(step => step + 1), [])
   function completed(completion) {
     presentCompletion(completion, { setUserState, setScreen, setNotification: setRewardNotification }, completedNotices.current)
   }
@@ -222,12 +206,26 @@ export default function App() {
   }
   function openSettings(from = 'home') { setSettingsReturn(from); setScreen('settings') }
   function openSurvey(from) { setSurveyReturn(from); setScreen('survey') }
+  async function startTutorial() {
+    setScreen('home'); setTutorialStep(0); setShowTutorial(true)
+    try {
+      const result = await chrome.runtime.sendMessage({ type: 'START_TUTORIAL' })
+      if (!result.error) setUserState(result.payload)
+    } catch { /* best-effort: the Shop step may just show as unaffordable this session */ }
+  }
+  async function finishTutorial() {
+    setShowTutorial(false)
+    try {
+      const result = await chrome.runtime.sendMessage({ type: 'COMPLETE_TUTORIAL' })
+      if (!result.error) setUserState(result.payload)
+    } catch { /* best-effort: the tutorial still won't reappear this session */ }
+  }
 
 
   if (!userState) return <div className="loading" role="status">{error || 'Waking up Pal…'}{error && <button onClick={refresh}>Try again</button>}</div>
   const { pet, coins, treats = 0 } = userState
   const nextLesson = recommendedLesson(userState.learningProfile, completions)
-  return <div className="phone-container">
+  return <PhoneViewport><div className="phone-container">
     <img src={phoneImg} className="phone-frame-img" alt="" aria-hidden="true" />
     <div className="phone-screen">
       {rewardNotification && <RewardNotification key={rewardNotification.id} reward={rewardNotification} onDone={dismissRewardNotification} />}
@@ -242,86 +240,62 @@ export default function App() {
                 <span className="pet-pill-level" style={{ fontSize: levelFontSize(pet.level) }}>Lvl {formatNum(pet.level)}</span>
               </div>
             </div>
-            <div className="nav-right">
-              <button className="nav-btn" title="Shop" onClick={() => setScreen('shop')}>
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                  <path fillRule="evenodd" d="M7.5 6v.75H5.513c-.96 0-1.764.724-1.865 1.679l-1.263 12A1.875 1.875 0 0 0 4.25 22.5h15.5a1.875 1.875 0 0 0 1.865-2.071l-1.263-12a1.875 1.875 0 0 0-1.865-1.679H16.5V6a4.5 4.5 0 1 0-9 0ZM12 3a3 3 0 0 0-3 3v.75h6V6a3 3 0 0 0-3-3Zm-3 8.25a3 3 0 1 0 6 0v-.75a.75.75 0 0 1 1.5 0v.75a4.5 4.5 0 1 1-9 0v-.75a.75.75 0 0 1 1.5 0v.75Z" clipRule="evenodd" />
-                </svg>
-                <span className="nav-label">Shop</span>
-              </button>
-              <button className="nav-btn" title="Tasks" onClick={() => setScreen('tasks')}>
-                <FiCheckSquare aria-hidden="true" />
-                <span className="nav-label">Tasks</span>
-              </button>
-              <button className="nav-btn" title="History" onClick={() => setScreen('history')}>
-                <FiCalendar />
-                <span className="nav-label">History</span>
-              </button>
-              <button className="nav-btn" title="Settings" onClick={() => openSettings()}>
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-                  <path fillRule="evenodd" d="M12 6.75a5.25 5.25 0 0 1 6.775-5.025.75.75 0 0 1 .313 1.248l-3.32 3.319c.063.475.276.934.641 1.299.365.365.824.578 1.3.64l3.318-3.319a.75.75 0 0 1 1.248.313 5.25 5.25 0 0 1-5.472 6.756c-1.018-.086-1.87.1-2.309.634L7.344 21.3A3.298 3.298 0 1 1 2.7 16.657l8.684-7.151c.533-.44.72-1.291.634-2.309A5.342 5.342 0 0 1 12 6.75ZM4.117 19.125a.75.75 0 0 1 .75-.75h.008a.75.75 0 0 1 .75.75v.008a.75.75 0 0 1-.75.75h-.008a.75.75 0 0 1-.75-.75v-.008Z" clipRule="evenodd" />
-                  <path d="m10.076 8.64-2.201-2.2V4.874a.75.75 0 0 0-.364-.643l-3.75-2.25a.75.75 0 0 0-.916.113l-.75.75a.75.75 0 0 0-.113.916l2.25 3.75a.75.75 0 0 0 .643.364h1.564l2.062 2.062 1.575-1.297Z" />
-                  <path fillRule="evenodd" d="m12.556 17.329 4.183 4.182a3.375 3.375 0 0 0 4.773-4.773l-3.306-3.305a6.803 6.803 0 0 1-1.53.043c-.394-.034-.682-.006-.867.042a.589.589 0 0 0-.167.063l-3.086 3.748Zm3.414-1.36a.75.75 0 0 1 1.06 0l1.875 1.876a.75.75 0 1 1-1.06 1.06L15.97 17.03a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" />
-                </svg>
-                <span className="nav-label">Settings</span>
-              </button>
+            <nav className="nav-right" aria-label="Main navigation">
+                <button className="nav-btn" title="Shop" onClick={() => setScreen('shop')}>
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                    <path fillRule="evenodd" d="M7.5 6v.75H5.513c-.96 0-1.764.724-1.865 1.679l-1.263 12A1.875 1.875 0 0 0 4.25 22.5h15.5a1.875 1.875 0 0 0 1.865-2.071l-1.263-12a1.875 1.875 0 0 0-1.865-1.679H16.5V6a4.5 4.5 0 1 0-9 0ZM12 3a3 3 0 0 0-3 3v.75h6V6a3 3 0 0 0-3-3Zm-3 8.25a3 3 0 1 0 6 0v-.75a.75.75 0 0 1 1.5 0v.75a4.5 4.5 0 1 1-9 0v-.75a.75.75 0 0 1 1.5 0v.75Z" clipRule="evenodd" />
+                  </svg>
+                  <span className="nav-label">Shop</span>
+                </button>
+                <button className="nav-btn" title="Tasks" onClick={() => setScreen('tasks')}>
+                  <FiCheckSquare aria-hidden="true" />
+                  <span className="nav-label">Tasks</span>
+                </button>
+                <button className="nav-btn" title="History" onClick={() => setScreen('history')}>
+                  <FiCalendar />
+                  <span className="nav-label">History</span>
+                </button>
+                <button className="nav-btn" title="Settings" onClick={() => openSettings()}>
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                    <path fillRule="evenodd" d="M12 6.75a5.25 5.25 0 0 1 6.775-5.025.75.75 0 0 1 .313 1.248l-3.32 3.319c.063.475.276.934.641 1.299.365.365.824.578 1.3.64l3.318-3.319a.75.75 0 0 1 1.248.313 5.25 5.25 0 0 1-5.472 6.756c-1.018-.086-1.87.1-2.309.634L7.344 21.3A3.298 3.298 0 1 1 2.7 16.657l8.684-7.151c.533-.44.72-1.291.634-2.309A5.342 5.342 0 0 1 12 6.75ZM4.117 19.125a.75.75 0 0 1 .75-.75h.008a.75.75 0 0 1 .75.75v.008a.75.75 0 0 1-.75.75h-.008a.75.75 0 0 1-.75-.75v-.008Z" clipRule="evenodd" />
+                    <path d="m10.076 8.64-2.201-2.2V4.874a.75.75 0 0 0-.364-.643l-3.75-2.25a.75.75 0 0 0-.916.113l-.75.75a.75.75 0 0 0-.113.916l2.25 3.75a.75.75 0 0 0 .643.364h1.564l2.062 2.062 1.575-1.297Z" />
+                    <path fillRule="evenodd" d="m12.556 17.329 4.183 4.182a3.375 3.375 0 0 0 4.773-4.773l-3.306-3.305a6.803 6.803 0 0 1-1.53.043c-.394-.034-.682-.006-.867.042a.589.589 0 0 0-.167.063l-3.086 3.748Zm3.414-1.36a.75.75 0 0 1 1.06 0l1.875 1.876a.75.75 0 1 1-1.06 1.06L15.97 17.03a.75.75 0 0 1 0-1.06Z" clipRule="evenodd" />
+                  </svg>
+                  <span className="nav-label">Settings</span>
+                </button>
               <span className="coins"><img className="coin-icon" src={coinImg} alt="coins" />{formatNum(coins)}</span>
-            </div>
+            </nav>
           </header>
           <div className="pet-card"><div className="stats-inner">
             <StatRow iconEl={<StarIcon />} iconClass="icon-xp" label="XP" subtitle={getXPMessage(pet.xp, pet.level * 100)} value={pet.xp} max={pet.level * 100} barClass="xp" />
             <StatRow iconEl={<UtensilsIcon />} iconClass="icon-hunger" label="Hunger" subtitle={getHungerMessage(pet.hunger)} value={Math.ceil(pet.hunger)} max={100} barClass="hunger" />
             <StatRow iconEl={<SmileyIcon />} iconClass="icon-mood" label="Mood" subtitle={getMoodMessage(pet.mood)} value={Math.ceil(pet.mood)} max={100} barClass="mood" />
           </div></div>
-          <div className="recommended-slot">
-<RecommendedLesson key={nextLesson.id} lesson={nextLesson} onOpen={openLesson} />
-          </div>
-          <div style={{ position: 'relative', height: 0 }}>
+          <section className="recommended-slot" aria-label="Recommended actions">
+            <RecommendedLesson key={nextLesson.id} lesson={nextLesson} onOpen={openLesson} />
+          </section>
+          <div className="home-notices">
             {notice && <p className="feed-notif feed-notif-in" role="status">{notice}</p>}
             {error && <p className="feed-notif feed-notif-in" role="alert">{error}</p>}
           </div>
-          <div className="pet-sprite-wrapper">
-            <button
-              className="treat-group"
-              disabled={!treats || busy}
-              onClick={feed}
-              onPointerDown={event => {
-                if (treats) {
-                  event.preventDefault()
-                  setDragging(true)
-                  setCursor({ x: event.clientX, y: event.clientY })
-                }
-              }}
-              style={{ cursor: treats > 0 ? 'grab' : 'default' }}
-              aria-label={`Feed ${pet.name}. ${treats} treats available`}
-            >
-              <img className="treat-bowl" src={getTreatBowl(treats)} alt="" />
-              <div className="treat-label" style={{ fontSize: treatFontSize(treats) }}>
-                <img src={treatImg} alt="" className="treat-icon" />
-                <span>{formatNum(treats)}</span>
-              </div>
-            </button>
-            <PetAppearance
-              ref={petRef}
-              className={`pet-sprite ${getRockClass(pet.mood)} ${pet.mood <= 17 ? 'pet-upset' : ''}`.trim()}
-              pet={pet}
-              cosmetics={equippedCosmetics(userState)}
-            />
-          </div>
-          <button className="home-customize" onClick={() => setScreen('customize')}><span>Customize</span></button>
+          <HomeScene pet={pet} cosmetics={equippedCosmetics(userState)} targetRef={petRef} treats={treats} busy={busy}
+            onFeed={feed} onDressUp={() => setScreen('customize')} onTreatPointerDown={event => {
+              if (treats && !busy && event.button === 0) { event.preventDefault(); setDragging(true); setCursor({ x: event.clientX, y: event.clientY }) }
+            }} />
       </main>
       {screen === 'tasks' && <TasksMenu coins={coins} activeWork={userState.work?.active} onBack={() => setScreen('home')} onConversations={openPractice} onWork={openWork} />}
       {screen === 'work' && <WorkScreen userState={userState} onUpdate={setUserState} onCompleted={completed} onBack={() => setScreen('tasks')} />}
       {screen === 'welcome' && <Welcome onStart={() => setScreen('onboarding')} />}
-      {['onboarding', 'survey'].includes(screen) && <Onboarding profile={userState.learningProfile} coins={coins} onBack={() => setScreen(screen === 'survey' ? surveyReturn : 'welcome')} onDone={state => { setUserState(state); setScreen('practice') }} />}
+      {['onboarding', 'survey'].includes(screen) && <Onboarding profile={userState.learningProfile} coins={coins} onBack={() => setScreen(screen === 'survey' ? surveyReturn : 'welcome')} onDone={state => { setUserState(state); if (screen === 'onboarding') startTutorial(); else setScreen('practice') }} />}
+      {showTutorial && <GuidedTour step={tutorialStep} screen={screen} onAdvance={advanceTutorial} onSkip={finishTutorial} />}
       {screen === 'practice' && <LessonFeed profile={userState.learningProfile} completions={completions} coins={coins} onBack={() => setScreen('tasks')} onLesson={openLesson} onPreferences={() => openSurvey('practice')} />}
-      {screen === 'lesson' && <ChatLesson onCompleted={completed} key={lessonKey} {...lessonTarget} profile={userState.learningProfile} coins={coins} onBack={() => { setScreen(lessonTarget.attemptId ? 'history' : 'practice'); refresh() }} onHome={() => { setScreen('home'); refresh() }} onProgress={refresh} onRestart={id => openLesson(id, undefined, true)} />}
+      {screen === 'lesson' && <ChatLesson tutorialActive={showTutorial} onCompleted={completed} key={lessonKey} {...lessonTarget} profile={userState.learningProfile} coins={coins} onBack={() => { setScreen(lessonTarget.attemptId ? 'history' : 'practice'); refresh() }} onHome={() => { setScreen('home'); refresh() }} onProgress={refresh} onRestart={id => openLesson(id, undefined, true)} onReplySent={showTutorial && TOUR_STEPS[tutorialStep]?.id === 'send-reply' ? advanceTutorial : undefined} />}
       {screen === 'recording' && <PracticeRoom onCompleted={completed} coins={coins} initialSessionId={practiceTarget.sessionId} onClose={closeRecording} />}
       {screen === 'history' && <HistoryScreen coins={coins} work={userState.work} completions={completions} legacySessions={sessions} onDeleted={refresh} onBack={() => setScreen('home')} onAttempt={id => openLesson(null, id)} onRecording={openRecording} />}
       {screen === 'settings' && <Settings userState={userState} onClose={() => setScreen(settingsReturn)} onPreferences={() => openSurvey('settings')} onApply={state => { setUserState(state); setScreen(settingsReturn) }} />}
       {screen === 'customize' && <Customize userState={userState} onClose={() => setScreen('home')} onUpdate={setUserState} />}
       {screen === 'shop' && <Shop userState={userState} onClose={() => setScreen('home')} onUpdate={setUserState} />}
     </div>
-    {dragging && <img className="dragged-treat" src={treatImg} alt="" style={{ left: cursor.x - 15, top: cursor.y - 15 }} />}
-  </div>
+    {dragging && createPortal(<img className="dragged-treat" src={treatImg} alt="" style={{ left: cursor.x - 15, top: cursor.y - 15 }} />, document.body)}
+  </div></PhoneViewport>
 }

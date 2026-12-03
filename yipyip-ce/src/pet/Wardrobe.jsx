@@ -35,7 +35,7 @@ export default function Wardrobe({ userState, onUpdate, mode = 'customize', exte
       onUpdate(result.payload)
       setPreview(equippedCosmetics(result.payload))
       puff()
-      if (type === 'BUY_COSMETIC') setNotice('Added to your collection. Wear it in Customize.')
+      if (type === 'BUY_COSMETIC') setNotice('New look unlocked! Wear it in Customize.')
     } catch (err) { setError(err.message) }
     finally { setBusy(false); onBusyChange(false) }
   }
@@ -85,7 +85,7 @@ export default function Wardrobe({ userState, onUpdate, mode = 'customize', exte
         </article>
       })}
     </div>
-    {!shopping && !owned.length && <p className="panel-description wardrobe-empty">Your collection is waiting. Visit the Shop to try on and buy accessories.</p>}
+    {!shopping && !owned.length && <p className="panel-description wardrobe-empty">Let’s find your pal a new look! Try on accessories in Shop.</p>}
     {error && <p className="lesson-error" role="alert">{error}</p>}
     {notice && <p className="wardrobe-notice" role="status">{notice}</p>}
   </>

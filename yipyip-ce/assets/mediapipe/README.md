@@ -15,11 +15,29 @@ The hand model is the official MediaPipe Hand Landmarker float16 model, version 
 stored at `assets/mediapipe/hand_landmarker.task` and downloaded from:
 https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
  `vite.config.js`
-emits both models under `dist/mediapipe/` and copies the SIMD and non-SIMD
+emits the models under `dist/mediapipe/` and copies the SIMD and non-SIMD
 runtime files from the installed `@mediapipe/tasks-vision/wasm` directory to
 `dist/mediapipe/wasm/`. Work Mode uses `src/work/faceDetector.js`. Optional conversation tracking uses
 `src/visual/vision.worker.js` for face blendshapes, transformation matrices, and
-two-hand landmarks, off the main UI thread.
+two-hand landmarks, and body-pose landmarks, off the main UI thread.
+
+`scripts/visual-worker.js` bundles that worker as a classic IIFE at
+`mediapipe/vision.worker.js`, with the same code served in localhost preview and
+emitted into the extension build. Keep it classic: the installed MediaPipe WASM
+loader relies on `importScripts` and a global `ModuleFactory`; serving source
+imports to a classic worker or changing it to a module worker breaks startup.
+
+Conversation framing also bundles the official MediaPipe Pose Landmarker Lite
+float16 model, version 1, at `assets/mediapipe/pose_landmarker_lite.task`:
+https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
+
+The [Pose Landmarker documentation](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker)
+describes its 33 normalized body landmarks, including shoulders and hips, and
+their visibility scores. The worker runs the CPU model in `VIDEO` mode for one
+person with segmentation masks disabled. It uses these local observations to
+check head, shoulder, and upper-body framing; face detection alone cannot verify
+that shoulders are in view. Both localhost preview and the extension load all
+three models from bundled files. No model CDN is contacted at runtime.
 
 The old `npm run setup-mediapipe` script copies files into ignored
 `public/mediapipe/`; that directory is not used by the current production build
@@ -27,7 +45,7 @@ The old `npm run setup-mediapipe` script copies files into ignored
 checked-in model and installed runtime directly.
 
 These assets support local face-presence checks for Work Mode and local
-face/hand observations in the conversation preview. Recorded replies receive
+face/hand/pose observations in the conversation preview. Recorded replies receive
 local aggregate visibility and movement summaries; this is not AI coaching. These assets do
 not verify task completion or identity, or infer emotions or gesture meaning.
 No camera frames or landmarks are stored or sent to the server.

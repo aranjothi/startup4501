@@ -1,26 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as calendar from '../src/lessons/calendar.js'
-import { build } from 'esbuild'
-import { mkdtemp, writeFile, rm } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
-import { tmpdir } from 'node:os'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-
-let render
-let renderOptions
-const root = dirname(dirname(fileURLToPath(import.meta.url)))
-test.before(async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'yipyip-converse-test-'))
-  try {
-    const result = await build({ stdin: { resolveDir: root, loader: 'jsx', contents: `import React from 'react'; import { renderToStaticMarkup } from 'react-dom/server'; import LessonFeed, { ConversationOptions } from './src/lessons/LessonFeed.jsx'; export const renderOptions = props => renderToStaticMarkup(React.createElement(ConversationOptions, props)); export const render = props => renderToStaticMarkup(React.createElement(LessonFeed, props));` }, bundle: true, jsx: 'automatic', platform: 'node', format: 'cjs', write: false, loader: { '.css': 'empty' }, plugins: [{ name: 'test-images', setup(build) { build.onLoad({ filter: /\.png$/ }, () => ({ contents: "export default 'test-image.png'" })) } }], logLevel: 'silent' })
-    const path = join(dir, 'render.cjs')
-    await writeFile(path, result.outputFiles[0].contents)
-    const loaded = (await import(pathToFileURL(path).href)).default
-    render = loaded.render
-    renderOptions = loaded.renderOptions
-  } finally { await rm(dir, { recursive: true, force: true }) }
-})
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import LessonFeed, { ConversationOptions } from '../src/lessons/LessonFeed.jsx'
+const render = props => renderToStaticMarkup(React.createElement(LessonFeed, props))
+const renderOptions = props => renderToStaticMarkup(React.createElement(ConversationOptions, props))
 
 test('daily goal pie progress handles empty, partial, complete, exceeded, and missing goals', () => {
   for (const [completed, goal, fraction, caption] of [[0, 3, 0, '3 lessons to go'], [2, 3, 2 / 3, '1 lesson to go'], [3, 3, 1, '0 lessons to go'], [4, 3, 1, '0 lessons to go'], [0, undefined, 0, '1 lesson to go'], [0, null, 0, '1 lesson to go']]) {
