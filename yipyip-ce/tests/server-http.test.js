@@ -3,6 +3,24 @@ import assert from 'node:assert/strict'
 import { createServer } from '../server/index.js'
 import { getLesson } from '../src/lessons/catalog.js'
 
+test('failed reply validation logs codes without user text or rejected AI drafts', async () => {
+  const lesson = getLesson('everyday-1')
+  const diagnostics = []
+  const { server } = createServer({ allowedOrigins: [], generate: async () => ({}), onValidationFailure: detail => diagnostics.push(detail) })
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve) })
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/api/turn`, {
+      method: 'POST', headers: { Origin: 'http://localhost:4173', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lessonId: lesson.id, messages: [{ role: 'assistant', content: lesson.opening }, { role: 'user', content: 'Private words about cooking.' }] }),
+    })
+    assert.equal(response.status, 503)
+    assert.equal(diagnostics.length, 1)
+    assert.ok(diagnostics[0].codes.includes('INVALID_REPLY'))
+    assert.equal(JSON.stringify(diagnostics).includes('Private words'), false)
+    assert.equal((await response.json()).error, 'Your message is saved. Let’s try getting that reply again.')
+  } finally { await new Promise(resolve => server.close(resolve)) }
+})
+
 test('local web preview origins are accepted by default while other ports remain blocked', async () => {
   const { server } = createServer({ allowedOrigins: [] })
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve) })
