@@ -31,7 +31,7 @@ export function createServer({ allowedOrigins = process.env.YIPYIP_ALLOWED_ORIGI
     const minute = Math.floor(Date.now() / 60000)
     const count = windows.get(minute) ?? 0
     windows.clear(); windows.set(minute, count + 1)
-    return count < 30
+    return count < (Number(process.env.YIPYIP_REQUESTS_PER_MINUTE) || 30)
   }
   const server = http.createServer(async (request, response) => {
     const origin = request.headers.origin ?? ''
