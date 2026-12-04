@@ -13,7 +13,7 @@ export function openTranscription() {
 export function attachVoiceServer(server, { allowed, takeRequest, connect = openTranscription }) {
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 20000 })
   server.on('upgrade', (request, socket, head) => {
-    if (request.url !== '/api/voice' || !allowed(request.headers.origin ?? '') || sockets.clients.size >= 4 || !takeRequest()) {
+    if (request.url !== '/api/voice' || !allowed(request.headers.origin ?? '') || sockets.clients.size >= (Number(process.env.YIPYIP_MAX_VOICE_SESSIONS) || 4) || !takeRequest()) {
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return
     }
     sockets.handleUpgrade(request, socket, head, client => {

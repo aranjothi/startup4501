@@ -1,0 +1,18 @@
+# Render Blueprint for the YipYip AI server (web demo backend).
+services:
+  - type: web
+    name: yipyip-server
+    runtime: node
+    plan: free
+    rootDir: yipyip-ce
+    buildCommand: npm ci
+    startCommand: npm run server
+    envVars:
+      - key: YIPYIP_HOST
+        value: 0.0.0.0
+      - key: YIPYIP_PORT
+        value: "10000"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: YIPYIP_ALLOWED_ORIGINS
+        sync: false

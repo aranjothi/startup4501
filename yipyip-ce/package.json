@@ -10,7 +10,8 @@
     "build": "vite build",
     "test": "node --import ./tests/jsx-loader.mjs --experimental-test-module-mocks --test tests/*.test.js",
     "coverage": "node --import ./tests/jsx-loader.mjs --experimental-test-module-mocks --experimental-test-coverage --test-coverage-exclude=\"**/*.png\" --test-coverage-exclude=\"**/*.test.js\" --test-coverage-exclude=\"src/legacy/**\" --test-coverage-exclude=\"src/main.jsx\" --test-coverage-exclude=\"src/popup/main.jsx\" --test tests/*.test.js",
-    "server": "node server/index.js"
+    "server": "node server/index.js",
+    "build:web": "vite build --config vite.web.config.js"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.35",
